@@ -1,0 +1,113 @@
+﻿/* GYANNVERSE 3D DASHBOARD */
+
+@keyframes crystalFloat {
+  0% {
+    transform: translateY(0px) rotate(-5deg) scale(1);
+  }
+
+  50% {
+    transform: translateY(-14px) rotate(5deg) scale(1.08);
+  }
+
+  100% {
+    transform: translateY(0px) rotate(-5deg) scale(1);
+  }
+}
+
+@keyframes crystalGlow {
+  0%, 100% {
+    filter: drop-shadow(0 0 12px #22d3ee);
+  }
+
+  50% {
+    filter: drop-shadow(0 0 30px #a855f7);
+  }
+}
+
+@keyframes cardEntrance {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes numberEntrance {
+  from {
+    opacity: 0;
+    transform: scale(0.65);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.gyann-crystal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation:
+    crystalFloat 4s ease-in-out infinite,
+    crystalGlow 3s ease-in-out infinite;
+}
+
+.gyann-stat {
+  position: relative;
+  overflow: hidden;
+  transform-style: preserve-3d;
+  transition:
+    transform 0.35s ease,
+    box-shadow 0.35s ease;
+  animation: cardEntrance 0.65s ease-out both;
+  backdrop-filter: blur(18px);
+}
+
+.gyann-stat:hover {
+  transform: translateY(-10px) scale(1.025);
+  box-shadow: 0 20px 55px #8b5cf655;
+}
+
+.gyann-stat::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    135deg,
+    #ffffff16,
+    transparent 55%
+  );
+}
+
+.gyann-stat p {
+  position: relative;
+}
+
+.gyann-stat .text-5xl {
+  animation: numberEntrance 0.8s ease-out both;
+}
+
+.gyann-activity {
+  animation: cardEntrance 0.8s ease-out both;
+  transition: transform 0.3s ease;
+}
+
+.gyann-activity:hover {
+  transform: translateY(-5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gyann-crystal,
+  .gyann-stat,
+  .gyann-activity,
+  .gyann-stat .text-5xl {
+    animation: none;
+    transition: none;
+  }
+}
