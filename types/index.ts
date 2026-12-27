@@ -32,8 +32,11 @@ export interface IslandConfig {
   name: string;
   elementLabel: string;
   subtitle: string;
+  skillDomain: string;
   description: string;
+  lore: string;
   accentHex: string;
+  secondaryHex: string;
   gameId: GameId;
   owner: MemberRoleId;
 }
@@ -69,7 +72,9 @@ export type AchievementId =
   | 'first-game'
   | 'all-islands-explored'
   | 'shanti-pause'
-  | 'streak-3';
+  | 'streak-3'
+  | 'steady-practitioner'
+  | 'deep-mastery';
 
 export interface Achievement {
   id: AchievementId;
@@ -77,3 +82,10 @@ export interface Achievement {
   description: string;
   unlockedAt?: string;
 }
+
+export type ShantiActivityId =
+  | 'breathe-lotus'
+  | 'ripple-meditation'
+  | 'sound-nature'
+  | 'mindful-observation'
+  | 'one-minute-pause';

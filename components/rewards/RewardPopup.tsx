@@ -2,96 +2,62 @@
 
 import { motion } from 'framer-motion';
 import Crystal from './Crystal';
+import { Kalpavriksha } from './Kalpavriksha';
+import { useAppStore } from '@/store/useAppStore';
 
 interface RewardPopupProps {
   awarded: boolean;
+  gameTitle?: string;
+  colorHex?: string;
   onClose: () => void;
 }
 
 export default function RewardPopup({
   awarded,
+  gameTitle = 'this island activity',
+  colorHex = '#38BDF8',
   onClose,
 }: RewardPopupProps) {
+  const reducedMotion = useAppStore((s) => s.settings.reducedMotion);
+
   return (
-    <div
-      className="
-        fixed inset-0 z-50 flex items-center justify-center
-        bg-black/70 px-6 backdrop-blur-sm
-      "
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#090A1A]/80 px-4 backdrop-blur-md">
       <motion.div
         role="dialog"
         aria-modal="true"
-        aria-label="Game completion reward"
-        initial={{ opacity: 0, scale: 0.6, y: 30 }}
+        aria-label="Activity reward"
+        initial={reducedMotion ? false : { opacity: 0, scale: 0.9, y: 18 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{
-          duration: 0.5,
-          type: 'spring',
-        }}
-        className="
-          relative flex w-full max-w-md flex-col items-center
-          rounded-3xl border border-cyan-400/50
-          bg-gradient-to-b from-slate-800 to-slate-950
-          p-8 text-center text-white
-          shadow-[0_0_50px_rgba(34,211,238,0.3)]
-        "
+        transition={{ duration: 0.35 }}
+        className="relative flex w-full max-w-lg flex-col items-center gap-4 rounded-3xl border border-[#D8B978]/40 bg-gradient-to-b from-[#211C3B] to-[#111126] p-6 text-center text-white shadow-[0_0_60px_rgba(216,185,120,0.25)] sm:p-8"
       >
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="text-sm font-semibold uppercase tracking-widest text-cyan-300"
-        >
-          Game Completed
-        </motion.p>
+        <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#D8B978]">
+          {awarded ? 'Element Crystal Awakened' : 'Activity Completed'}
+        </p>
 
-        <div
-          className="my-6"
-          style={{ perspective: '800px' }}
-        >
-          <Crystal size={150} />
+        <div className="grid w-full items-center gap-4 sm:grid-cols-2">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#111126]/60 p-4">
+            <Crystal size={110} colorHex={colorHex} />
+            <span className="text-sm font-semibold text-white">
+              {awarded ? '+1 Island Crystal' : 'Crystal Already Held'}
+            </span>
+          </div>
+          <Kalpavriksha compact />
         </div>
 
-        <h2 className="text-3xl font-bold">
-          {awarded ? 'Crystal Unlocked!' : 'Great Work!'}
+        <h2 className="text-2xl font-semibold text-white">
+          {awarded ? 'Crystal Unlocked!' : 'Well Done!'}
         </h2>
-
-        <motion.p
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="mt-3 text-slate-300"
-        >
+        <p className="text-sm text-slate-300">
           {awarded
-            ? 'You completed Memory Garden and discovered a new crystal!'
-            : 'You completed Memory Garden. You have already collected this game’s crystal.'}
-        </motion.p>
-
-        {awarded && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.5, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ delay: 0.5, type: 'spring' }}
-            className="
-              mt-6 rounded-full border border-cyan-400/50
-              bg-cyan-400/10 px-8 py-3
-              text-2xl font-bold text-cyan-300
-            "
-          >
-            +1 Crystal
-          </motion.div>
-        )}
+            ? `You completed ${gameTitle} and nourished your Kalpavriksha with a new elemental crystal.`
+            : `You completed ${gameTitle}. Your focus continues to nourish the Kalpavriksha.`}
+        </p>
 
         <button
           type="button"
           onClick={onClose}
-          className="
-            mt-8 w-full rounded-xl
-            bg-gradient-to-r from-cyan-400 to-blue-500
-            px-6 py-3 font-semibold text-slate-950
-            transition hover:scale-105
-          "
+          className="mt-2 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#D8B978] px-6 py-2.5 text-sm font-semibold text-[#111126] transition hover:bg-[#EFE4C8]"
         >
           Continue Journey
         </button>

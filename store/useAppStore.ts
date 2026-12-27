@@ -42,15 +42,28 @@ const INITIAL_ACHIEVEMENTS: Achievement[] = [
     title: 'Steady Rhythm',
     description: 'Play across 3 distinct days.',
   },
+  {
+    id: 'steady-practitioner',
+    title: 'Dedicated Seeker',
+    description: 'Complete 5 cognitive or mindfulness sessions.',
+  },
+  {
+    id: 'deep-mastery',
+    title: 'Mastery Spark',
+    description: 'Complete any island challenge on Hard difficulty.',
+  },
 ];
 
 export interface AppState {
   crystals: number;
   streakDays: number;
+  longestStreak: number;
   lastActiveDate: string | null;
   exploredIslands: IslandSlug[];
   crystalsAwardedByGame: Partial<Record<GameId, boolean>>;
   sessions: SessionRecord[];
+  mindfulnessCount: number;
+  mindfulnessSeconds: number;
   achievements: Achievement[];
   settings: UserSettings;
 
@@ -59,7 +72,7 @@ export interface AppState {
     result: GameResult,
     difficulty?: Difficulty
   ) => { awardedCrystal: boolean };
-  recordShantiSession: () => void;
+  recordShantiSession: (durationSeconds?: number) => void;
   updateSettings: (patch: Partial<UserSettings>) => void;
   resetDemoData: () => void;
 }
@@ -78,15 +91,41 @@ function unlockAchievement(
   );
 }
 
+export function getKalpavrikshaStage(state: {
+  crystals: number;
+  sessions: SessionRecord[];
+  mindfulnessCount: number;
+}): { stage: number; label: string; progressPct: number } {
+  const points =
+    state.crystals * 2 + state.sessions.length + state.mindfulnessCount;
+  const stage = Math.min(5, Math.floor(points / 3));
+  const labels = [
+    'Dormant Seed',
+    'Awakening Sprout',
+    'Young Sapling',
+    'Luminous Canopy',
+    'Radiant Blossoms',
+    'Cosmic Kalpavriksha',
+  ];
+  return {
+    stage,
+    label: labels[stage],
+    progressPct: Math.min(100, Math.round((points / 15) * 100)),
+  };
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       crystals: 0,
       streakDays: 0,
+      longestStreak: 0,
       lastActiveDate: null,
       exploredIslands: [],
       crystalsAwardedByGame: {},
       sessions: [],
+      mindfulnessCount: 0,
+      mindfulnessSeconds: 0,
       achievements: INITIAL_ACHIEVEMENTS,
       settings: DEFAULT_SETTINGS,
 
@@ -96,6 +135,7 @@ export const useAppStore = create<AppState>()(
         const islandSlug = gameMeta.islandSlug;
         const nowIso = new Date().toISOString();
         const today = getTodayIsoDate();
+        const chosenDifficulty = difficulty ?? state.settings.difficulty;
 
         const alreadyAwarded = Boolean(state.crystalsAwardedByGame[gameId]);
         const awardedCrystal = !alreadyAwarded;
@@ -117,16 +157,20 @@ export const useAppStore = create<AppState>()(
               : 1;
         }
 
+        const nextLongest = Math.max(state.longestStreak, nextStreak);
+
         const session: SessionRecord = {
           id: `${gameId}-${Date.now()}`,
           gameId,
           islandSlug,
-          difficulty: difficulty ?? state.settings.difficulty,
+          difficulty: chosenDifficulty,
           score: result.score ?? 0,
           accuracy: result.accuracy,
           durationSeconds: result.durationSeconds,
           completedAt: nowIso,
         };
+
+        const nextSessions = [session, ...state.sessions];
 
         let nextAchievements = unlockAchievement(
           state.achievements,
@@ -147,32 +191,60 @@ export const useAppStore = create<AppState>()(
             nowIso
           );
         }
+        if (nextSessions.length + state.mindfulnessCount >= 5) {
+          nextAchievements = unlockAchievement(
+            nextAchievements,
+            'steady-practitioner',
+            nowIso
+          );
+        }
+        if (chosenDifficulty === 'hard') {
+          nextAchievements = unlockAchievement(
+            nextAchievements,
+            'deep-mastery',
+            nowIso
+          );
+        }
 
         set({
           crystals: state.crystals + (awardedCrystal ? 1 : 0),
           streakDays: nextStreak,
+          longestStreak: nextLongest,
           lastActiveDate: today,
           exploredIslands: nextExplored,
           crystalsAwardedByGame: {
             ...state.crystalsAwardedByGame,
             [gameId]: true,
           },
-          sessions: [session, ...state.sessions],
+          sessions: nextSessions,
           achievements: nextAchievements,
         });
 
         return { awardedCrystal };
       },
 
-      recordShantiSession: () => {
+      recordShantiSession: (durationSeconds = 60) => {
         const nowIso = new Date().toISOString();
-        set((state) => ({
-          achievements: unlockAchievement(
+        set((state) => {
+          const nextCount = state.mindfulnessCount + 1;
+          let nextAchievements = unlockAchievement(
             state.achievements,
             'shanti-pause',
             nowIso
-          ),
-        }));
+          );
+          if (state.sessions.length + nextCount >= 5) {
+            nextAchievements = unlockAchievement(
+              nextAchievements,
+              'steady-practitioner',
+              nowIso
+            );
+          }
+          return {
+            mindfulnessCount: nextCount,
+            mindfulnessSeconds: state.mindfulnessSeconds + durationSeconds,
+            achievements: nextAchievements,
+          };
+        });
       },
 
       updateSettings: (patch) =>
@@ -184,10 +256,13 @@ export const useAppStore = create<AppState>()(
         set({
           crystals: 0,
           streakDays: 0,
+          longestStreak: 0,
           lastActiveDate: null,
           exploredIslands: [],
           crystalsAwardedByGame: {},
           sessions: [],
+          mindfulnessCount: 0,
+          mindfulnessSeconds: 0,
           achievements: INITIAL_ACHIEVEMENTS,
           settings: DEFAULT_SETTINGS,
         }),
