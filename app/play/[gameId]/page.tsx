@@ -1,7 +1,6 @@
-import MemoryGarden from '@/games/memory-garden/MemoryGarden';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { GameShell } from '@/components/games/GameShell';
 import { GAMES, getGameById } from '@/lib/data/islands';
 
 export function generateStaticParams() {
@@ -20,30 +19,7 @@ async function GameContent({
     notFound();
   }
 
-  return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <Link
-          href={`/island/${game.islandSlug}`}
-          className="inline-flex min-h-10 items-center text-sm text-slate-300 hover:text-white"
-        >
-          ← Back to Island
-        </Link>
-        <span className="text-xs font-medium text-[#D6A84F]">
-          GameShell by M4 (T10) · Game module by {game.owner}
-        </span>
-      </div>
-
-      {game.id === 'memory-garden' ? (
-        <MemoryGarden />
-      ) : (
-        <section className="rounded-2xl border border-white/10 bg-[#1C2140] p-6 sm:p-8 space-y-4">
-          <h1 className="text-3xl font-semibold text-white">{game.title}</h1>
-          <p className="text-slate-300">{game.tagline}</p>
-        </section>
-      )}
-    </div>
-  );
+  return <GameShell key={game.id} game={game} />;
 }
 
 export default function PlayGamePage({
