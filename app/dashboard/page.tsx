@@ -63,7 +63,7 @@ export default function DashboardPage() {
 
             <div>
               <h2 className="text-xl font-bold tracking-wide">
-                Gyannverse
+                Yukti
               </h2>
 
               <p className="text-[10px] uppercase tracking-[0.25em] text-violet-400">
@@ -187,7 +187,7 @@ export default function DashboardPage() {
 
                   <p className="mt-4 max-w-sm text-sm leading-6 text-purple-200">
                     Enter magical worlds, challenge your mind and
-                    collect crystals as you progress through Gyannverse.
+                    collect crystals as you progress through Yukti.
                   </p>
 
                   <Link
@@ -523,7 +523,7 @@ export default function DashboardPage() {
                   href="/world"
                   className="mt-5 block rounded-xl bg-gradient-to-r from-violet-700 to-fuchsia-600 px-4 py-3 text-center text-sm font-bold transition hover:from-violet-600 hover:to-fuchsia-500"
                 >
-                  Enter Gyannverse
+                  Enter Yukti
                 </Link>
               </section>
 
@@ -532,7 +532,7 @@ export default function DashboardPage() {
 
           <footer className="mt-8 flex flex-wrap justify-between gap-2 border-t border-white/5 pt-5 text-xs text-slate-500">
 
-            <span>© Gyannverse • Beyond Learning</span>
+            <span>© Yukti • Beyond Learning</span>
 
             <span>Explore. Learn. Evolve. ✦</span>
 

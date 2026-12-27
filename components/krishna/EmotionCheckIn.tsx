@@ -19,7 +19,7 @@ export function EmotionCheckIn() {
       <h2 className="font-medium text-white">How are you feeling? (optional, not saved)</h2>
       <div className="flex flex-wrap gap-2">
         {(Object.keys(REPLIES) as (keyof typeof REPLIES)[]).map((feeling) => (
-          <button key={feeling} type="button" aria-pressed={choice === feeling} className={`${secondary} aria-pressed:border-[#D6A84F]`} onClick={() => setChoice(feeling)}>
+          <button key={feeling} type="button" aria-pressed={choice === feeling} className={`${secondary} aria-pressed:border-[#D8B978]`} onClick={() => setChoice(feeling)}>
             {feeling}
           </button>
         ))}

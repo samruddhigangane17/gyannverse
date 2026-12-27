@@ -22,8 +22,8 @@ async function IslandContent({
   const game = getGameById(island.gameId) ?? GAMES['memory-garden'];
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#1C2140] p-6 sm:p-8 space-y-4">
-      <p className="text-xs font-semibold uppercase tracking-widest text-[#D6A84F]">
+    <div className="rounded-2xl border border-white/10 bg-[#211C3B] p-6 sm:p-8 space-y-4">
+      <p className="text-xs font-semibold uppercase tracking-widest text-[#D8B978]">
         Island Overview · Owned by M3 (T09) · Game by {island.owner}
       </p>
       <h1 className="text-3xl font-semibold text-white">
@@ -36,7 +36,7 @@ async function IslandContent({
         <p className="mt-1 text-sm text-slate-300">{game.tagline}</p>
         <Link
           href={`/play/${game.id}`}
-          className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-[#D6A84F] px-5 py-2.5 text-sm font-semibold text-[#10172A] hover:bg-[#e0b868]"
+          className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-[#D8B978] px-5 py-2.5 text-sm font-semibold text-[#111126] hover:bg-[#EFE4C8]"
         >
           Launch {game.title}
         </Link>

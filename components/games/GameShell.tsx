@@ -69,7 +69,7 @@ export function GameShell({ game }: { game: GameMeta }) {
           <section className={card}>
             <label className="flex flex-wrap items-center gap-3 text-slate-200">
               Difficulty
-              <select value={difficulty} onChange={(e) => setPicked(e.target.value as Difficulty)} className="min-h-11 rounded-lg bg-[#10172A] px-3 capitalize">
+              <select value={difficulty} onChange={(e) => setPicked(e.target.value as Difficulty)} className="min-h-11 rounded-lg bg-[#111126] px-3 capitalize">
                 <option value="easy">Easy</option>
                 <option value="medium">Medium</option>
                 <option value="hard">Hard</option>

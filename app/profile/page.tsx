@@ -26,13 +26,13 @@ export default function ProfilePage() {
       <h1 className="text-3xl font-semibold text-white">Settings &amp; Accessibility</h1>
       {TOGGLES.map(([key, label]) => (
         <label key={key} className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" className="h-5 w-5 accent-[#D6A84F]" checked={settings[key]} onChange={(e) => update({ [key]: e.target.checked })} />
+          <input type="checkbox" className="h-5 w-5 accent-[#D8B978]" checked={settings[key]} onChange={(e) => update({ [key]: e.target.checked })} />
           {label}
         </label>
       ))}
       <label className="flex flex-wrap items-center gap-3">
         Default difficulty
-        <select value={settings.difficulty} onChange={(e) => update({ difficulty: e.target.value as Difficulty })} className="min-h-11 rounded-lg bg-[#10172A] px-3">
+        <select value={settings.difficulty} onChange={(e) => update({ difficulty: e.target.value as Difficulty })} className="min-h-11 rounded-lg bg-[#111126] px-3">
           <option value="easy">Easy</option>
           <option value="medium">Medium</option>
           <option value="hard">Hard</option>
