@@ -1,5 +1,5 @@
-import PanchabhoomiMap from "@/components/experience/PanchabhoomiMap";
+import WorldExperience from "@/components/experience/WorldExperience";
 
 export default function WorldPage() {
-  return <PanchabhoomiMap />;
+  return <WorldExperience />;
 }
