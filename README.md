@@ -50,11 +50,21 @@ A feature is complete only when:
 - Refreshing the browser preserves progress without corrupting crystals or streaks.
 - Someone other than the author (`Reviews` column below) has tested it via Pull Request.
 
-### 5. Starter Content Prompts (M1 — Ready for Day 2)
+### 5. Complete Content Prompts (M1 — Day 2 Copy Pack)
 - **Landing Headline:** *"Find your calm rhythm across five elemental islands."*
 - **Landing Subcopy:** *"Explore mindful challenges, pause whenever you wish, and watch your inner sanctuary grow at your own pace."*
+- **Landing Primary CTA:** *"Enter the World Map"*
 - **World Intro:** *"Welcome to Panchabhoomi. Each island invites a gentle moment of focus, curiosity, or reflection—no timers required unless you choose them."*
-- **Shanti Sthal Prompt:** *"Take a quiet breath. You can pause, switch exercises, or return to the world at any moment."*
+- **Island Prompts:**
+  - **Prithvi (Earth — Memory Garden):** *"Grow steady recall by noticing each bloom in order."*
+  - **Agni (Fire — Logic Forge):** *"Shape clear thinking through calm, step-by-step patterns."*
+  - **Jal (Water — Emotion Match):** *"Flow with everyday moments and notice the feeling beneath them."*
+  - **Vayu (Air — Focus Finder):** *"Follow the breeze and spot gentle details without rushing."*
+  - **Akash (Ether — Cosmic Shapes):** *"Align celestial forms and explore balance across open space."*
+- **Shanti Sthal Prompts:**
+  - **Zone Intro:** *"Take a quiet breath. You can pause, switch exercises, or return to the world at any moment."*
+  - **Breathe with Lotus:** *"Follow the opening lotus—breathe in softly as it expands, and release slowly as it rests."*
+  - **One-Minute Pause:** *"Sixty quiet seconds to step back. End this pause whenever you feel ready."*
 
 ---
 
