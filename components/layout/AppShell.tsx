@@ -23,12 +23,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const updateSettings = useAppStore((s) => s.updateSettings);
 
   const isLanding = pathname === '/';
+  const isStory = pathname === '/story';
+  const hideDefaultHeader = isLanding || isStory;
   const isWorld = pathname === '/world';
-  const isImmersiveRoute = isLanding || isWorld;
+  const isImmersiveRoute = isLanding || isStory || isWorld;
 
   return (
     <div className="min-h-screen flex flex-col yukti-sky text-slate-100">
-      {!isLanding && (
+      {!hideDefaultHeader && (
         <header
           className={
             isWorld

@@ -36,12 +36,12 @@ export function CinematicLanding() {
     if (warping) return;
     playCrystalChime(soundEnabled);
     if (reducedMotion) {
-      router.push('/world');
+      router.push('/story');
       return;
     }
     setWarping(true);
     window.setTimeout(() => {
-      router.push('/world');
+      router.push('/story');
     }, 800);
   }
 
