@@ -1,87 +1,106 @@
+.scene {
+  position: relative;
+  max-width: 48rem;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: 20px 12px 48px;
+  background: linear-gradient(#7dd3fc, #e0f2fe 55%, #38bdf8 56%, #0369a1);
+  color: #064e3b;
+}
+.hud { position: relative; z-index: 1; text-align: center; }
+.hud h2 { font-size: 1.9rem; font-weight: 700; }
+
+.sun {
+  position: absolute; top: 24px; right: 32px;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #fde047; box-shadow: 0 0 45px 18px #fef08a;
+}
+.cloud {
+  position: absolute; left: -130px;
+  width: 110px; height: 28px; border-radius: 99px;
+  background: #fff; opacity: 0.85;
+  box-shadow: 30px -14px 0 -2px #fff;
+  animation: drift 38s linear infinite;
+}
+
+.viewport { perspective: 1100px; padding: 30px 4% 0; }
+.island {
+  position: relative;
+  max-width: 480px; margin: 0 auto;
+  padding: 11%;
+  border-radius: 28%;
+  background: radial-gradient(circle, #a3e635, #4ade80 55%, #16a34a);
+  transform: rotateX(42deg);
+  transform-style: preserve-3d;
+  box-shadow: 0 14px 0 #92400e, 0 30px 0 #78350f, 0 55px 40px rgba(0, 0, 0, 0.35);
+}
+
+/* Things that stand upright on the tilted ground */
+.stand {
+  position: absolute; line-height: 1; pointer-events: none;
+  transform-origin: bottom center;
+  transform: translateY(-50%) rotateX(-42deg);
+}
+.sway { display: block; transform-origin: bottom; animation: sway 3.5s ease-in-out infinite alternate; }
+
 .board {
-  perspective: 1000px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4%;
   transform-style: preserve-3d;
-  padding: 12px;
 }
-
-.card {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  perspective: 800px;
-  transition: transform 0.25s ease;
-}
-
-.card:hover:not(:disabled) {
-  transform: translateY(-8px) scale(1.04);
-}
-
-.card:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-.cardInner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  display: block;
+.tile {
+  position: relative; aspect-ratio: 1;
   transform-style: preserve-3d;
-  transition: transform 0.55s
-    cubic-bezier(0.4, 0, 0.2, 1);
-  box-shadow: 0 8px 0 #15803d,
-    0 14px 20px rgba(0, 0, 0, 0.2);
-  border-radius: 16px;
+  cursor: pointer; border-radius: 14px;
+  transition: transform 0.2s;
 }
+.tile:hover:not(:disabled) { transform: translateZ(12px); }
+.tile:focus-visible { outline: 4px solid #fde047; }
+.tile:disabled { cursor: default; }
 
-.revealed {
-  transform: rotateY(180deg);
+.flip {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(10px);
+  transition: transform 0.5s;
 }
-
-.front,
-.back {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16px;
+.revealed .flip { transform: translateZ(24px) rotateY(180deg); }
+.front, .back {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 14px;
   backface-visibility: hidden;
-  font-size: clamp(1.5rem, 5vw, 2.5rem);
+  font-size: clamp(1.4rem, 6vw, 2.6rem);
+}
+.front { background: linear-gradient(145deg, #d6d3d1, #a8a29e); box-shadow: 0 7px 0 #57534e; }
+.back { background: #fefce8; transform: rotateY(180deg); }
+.matched .back { background: #854d0e; box-shadow: inset 0 0 14px #451a03; }
+
+.bloom {
+  position: absolute; left: 0; right: 0; bottom: 45%;
+  text-align: center; pointer-events: none;
+  font-size: clamp(2rem, 9vw, 4rem); line-height: 1;
+  transform-origin: bottom;
+  animation: grow 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
-.front {
-  background: linear-gradient(
-    145deg,
-    #86efac,
-    #22c55e
-  );
-  color: #14532d;
-}
+.butterfly { position: absolute; left: -40px; font-size: 1.5rem; pointer-events: none; animation: flutter 16s linear infinite; }
 
-.back {
-  background: linear-gradient(
-    145deg,
-    #f0fdf4,
-    #bbf7d0
-  );
-  transform: rotateY(180deg);
+@keyframes drift { to { transform: translateX(1000px); } }
+@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes grow {
+  from { transform: translateZ(26px) rotateX(-42deg) scale(0); }
+  to { transform: translateZ(26px) rotateX(-42deg) scale(1); }
 }
-
-.card:disabled {
-  cursor: default;
-}
-
-.card:disabled .cardInner {
-  box-shadow: 0 0 18px
-    rgba(74, 222, 128, 0.7);
+@keyframes flutter {
+  25% { transform: translate(220px, -40px) rotate(12deg); }
+  50% { transform: translate(430px, 20px) rotate(-10deg); }
+  75% { transform: translate(640px, -30px) rotate(10deg); }
+  100% { transform: translate(880px, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .card,
-  .cardInner {
-    transition: none;
-  }
+  .cloud, .sway, .butterfly { animation: none; }
+  .bloom { animation-duration: 0.01s; }
+  .flip { transition: none; }
 }
