@@ -10,20 +10,20 @@ const NAV_LINKS = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen flex flex-col bg-[#10172A] text-slate-100">
-      <header className="border-b border-white/10 bg-[#1C2140]/80 backdrop-blur">
+    <div className="min-h-screen flex flex-col yukti-sky text-slate-100">
+      <header className="border-b border-white/10 bg-[#211C3B]/80 backdrop-blur">
         <a
           href="#main-content"
-          className="visually-hidden focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#D6A84F] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#10172A]"
+          className="visually-hidden focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[#D8B978] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#111126]"
         >
           Skip to main content
         </a>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link
             href="/"
-            className="text-lg font-semibold tracking-wide text-[#D6A84F]"
+            className="text-lg font-semibold tracking-[0.25em] text-[#D8B978] [font-family:var(--font-display),Georgia,serif]"
           >
-            Gyannverse
+            Yukti
           </Link>
           <nav aria-label="Primary">
             <ul className="flex flex-wrap items-center gap-2 sm:gap-4">

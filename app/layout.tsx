@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Cinzel, Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { AppShell } from '@/components/layout/AppShell';
 
@@ -13,8 +13,13 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
+const cinzel = Cinzel({
+  variable: '--font-display',
+  subsets: ['latin'],
+});
+
 export const metadata: Metadata = {
-  title: 'Gyannverse | Mindful Cognitive Sanctuary',
+  title: 'Yukti | The Universe Within You',
   description:
     'Explore five Panchabhoomi islands, reflective mini-games, and Shanti Sthal mindfulness.',
 };
@@ -23,9 +28,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${cinzel.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#10172A] text-slate-100">
+      <body className="min-h-full bg-[#111126] text-slate-100">
         <AppShell>{children}</AppShell>
       </body>
     </html>

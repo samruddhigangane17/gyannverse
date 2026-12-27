@@ -8,8 +8,8 @@ export function KrishnaGuide({ message, hint }: { message: string; hint?: string
   const toggle = (next: 'hint' | 'help') => setOpen(open === next ? null : next);
 
   return (
-    <aside aria-label="Krishna guide" className="space-y-3 rounded-2xl border border-[#D6A84F]/40 bg-[#1C2140] p-4">
-      <p className="text-xs font-semibold uppercase tracking-widest text-[#D6A84F]">Krishna, your guide</p>
+    <aside aria-label="Krishna guide" className="space-y-3 rounded-2xl border border-[#D8B978]/40 bg-[#211C3B] p-4">
+      <p className="text-xs font-semibold uppercase tracking-widest text-[#D8B978]">Krishna, your guide</p>
       <p aria-live="polite" className="text-slate-200">{message}</p>
       <div className="flex flex-wrap gap-2">
         {hint && (

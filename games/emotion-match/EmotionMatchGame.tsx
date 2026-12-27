@@ -83,7 +83,7 @@ export function EmotionMatchGame({
 
   if (!currentScenario) {
     return (
-      <div className="rounded-2xl border border-white/10 bg-[#1C2140] p-6 text-slate-200">
+      <div className="rounded-2xl border border-white/10 bg-[#211C3B] p-6 text-slate-200">
         <p>No scenarios available right now.</p>
         <button
           type="button"
@@ -101,7 +101,7 @@ export function EmotionMatchGame({
     return (
       <section
         aria-labelledby="emotion-match-summary-heading"
-        className="space-y-6 rounded-2xl border border-sky-400/30 bg-[#1C2140] p-6 sm:p-8"
+        className="space-y-6 rounded-2xl border border-sky-400/30 bg-[#211C3B] p-6 sm:p-8"
       >
         <div className="flex items-center gap-3 text-sky-300">
           <Sparkles className="h-6 w-6" aria-hidden="true" />
@@ -120,15 +120,15 @@ export function EmotionMatchGame({
         </p>
 
         <dl className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-white/10 bg-[#10172A]/70 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#111126]/70 p-4">
             <dt className="text-xs uppercase tracking-wider text-slate-400">
               Reflection Points
             </dt>
-            <dd className="mt-1 text-2xl font-semibold text-[#D6A84F]">
+            <dd className="mt-1 text-2xl font-semibold text-[#D8B978]">
               {score}
             </dd>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#10172A]/70 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#111126]/70 p-4">
             <dt className="text-xs uppercase tracking-wider text-slate-400">
               Closest Matches
             </dt>
@@ -136,7 +136,7 @@ export function EmotionMatchGame({
               {bestFitCount} / {scenarios.length}
             </dd>
           </div>
-          <div className="rounded-xl border border-white/10 bg-[#10172A]/70 p-4">
+          <div className="rounded-xl border border-white/10 bg-[#111126]/70 p-4">
             <dt className="text-xs uppercase tracking-wider text-slate-400">
               Match Accuracy
             </dt>
@@ -150,7 +150,7 @@ export function EmotionMatchGame({
           <button
             type="button"
             onClick={handleReplay}
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#D6A84F] px-5 py-2.5 text-sm font-semibold text-[#10172A] hover:bg-[#e0b868]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-[#D8B978] px-5 py-2.5 text-sm font-semibold text-[#111126] hover:bg-[#EFE4C8]"
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Play Again
@@ -170,7 +170,7 @@ export function EmotionMatchGame({
   return (
     <section
       aria-labelledby={promptHeadingId}
-      className="space-y-6 rounded-2xl border border-sky-400/25 bg-[#1C2140] p-6 sm:p-8"
+      className="space-y-6 rounded-2xl border border-sky-400/25 bg-[#211C3B] p-6 sm:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-sky-300">
@@ -183,7 +183,7 @@ export function EmotionMatchGame({
           <span>
             Moment {roundIndex + 1} of {scenarios.length}
           </span>
-          <span className="font-semibold text-[#D6A84F]">Score: {score}</span>
+          <span className="font-semibold text-[#D8B978]">Score: {score}</span>
           <button
             type="button"
             onClick={onExit}
@@ -194,7 +194,7 @@ export function EmotionMatchGame({
         </div>
       </div>
 
-      <div className="space-y-2 rounded-xl border border-white/10 bg-[#10172A]/60 p-5">
+      <div className="space-y-2 rounded-xl border border-white/10 bg-[#111126]/60 p-5">
         <p className="text-xs font-medium uppercase tracking-wider text-sky-300">
           {currentScenario.title}
         </p>
@@ -217,7 +217,7 @@ export function EmotionMatchGame({
             const isBestChoice = currentScenario.bestChoiceId === choice.id;
 
             let cardStyle =
-              'border-white/15 bg-[#10172A]/70 text-slate-100 hover:border-sky-300/60 hover:bg-[#10172A]';
+              'border-white/15 bg-[#111126]/70 text-slate-100 hover:border-sky-300/60 hover:bg-[#111126]';
             if (hasSubmittedRound) {
               if (isBestChoice) {
                 cardStyle =
@@ -227,7 +227,7 @@ export function EmotionMatchGame({
                   'border-amber-400/70 bg-amber-950/40 text-amber-100';
               } else {
                 cardStyle =
-                  'border-white/10 bg-[#10172A]/40 text-slate-400';
+                  'border-white/10 bg-[#111126]/40 text-slate-400';
               }
             }
 
@@ -254,7 +254,7 @@ export function EmotionMatchGame({
 
       <div aria-live="polite" className="min-h-14">
         {hasSubmittedRound && currentEvaluation ? (
-          <div className="flex flex-col justify-between gap-4 rounded-xl border border-sky-400/30 bg-[#10172A]/80 p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-4 rounded-xl border border-sky-400/30 bg-[#111126]/80 p-4 sm:flex-row sm:items-center">
             <div className="flex items-start gap-3">
               <CheckCircle2
                 className={`mt-0.5 h-5 w-5 shrink-0 ${
@@ -279,7 +279,7 @@ export function EmotionMatchGame({
             <button
               type="button"
               onClick={handleNextRound}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-[#D6A84F] px-5 py-2.5 text-sm font-semibold text-[#10172A] hover:bg-[#e0b868]"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-[#D8B978] px-5 py-2.5 text-sm font-semibold text-[#111126] hover:bg-[#EFE4C8]"
             >
               {roundIndex + 1 < scenarios.length
                 ? 'Next Moment →'
