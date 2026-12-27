@@ -105,8 +105,16 @@ export const useAppStore = create<AppState>()(
           : [...state.exploredIslands, islandSlug];
 
         let nextStreak = state.streakDays;
+
         if (state.lastActiveDate !== today) {
-          nextStreak = state.lastActiveDate ? state.streakDays + 1 : 1;
+          const yesterday = new Date();
+          yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+          const yesterdayString = yesterday.toISOString().slice(0, 10);
+
+          nextStreak =
+            state.lastActiveDate === yesterdayString
+              ? state.streakDays + 1
+              : 1;
         }
 
         const session: SessionRecord = {
