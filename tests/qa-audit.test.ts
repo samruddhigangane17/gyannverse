@@ -29,13 +29,29 @@ test('Logic Forge puzzles have valid answers in options across all difficulties'
   }
 });
 
-test('GameShell registers Emotion Match and Logic Forge behind GameProps', () => {
+test('GameShell registers all five Panch Tatva games behind GameProps', () => {
   const shellSource = readFileSync(
     path.join(process.cwd(), 'components/games/GameShell.tsx'),
     'utf8'
   );
-  assert.match(shellSource, /'emotion-match':\s*EmotionMatchGame/);
-  assert.match(shellSource, /'logic-forge':\s*LogicForgeGame/);
+  for (const id of [
+    'memory-garden',
+    'emotion-match',
+    'logic-forge',
+    'focus-finder',
+    'cosmic-shapes',
+  ]) {
+    assert.match(shellSource, new RegExp(`'${id}':`));
+  }
+});
+
+test('Dashboard avoids nested <main> and broken /shanti-sthal link', () => {
+  const dashSource = readFileSync(
+    path.join(process.cwd(), 'app/dashboard/page.tsx'),
+    'utf8'
+  );
+  assert.equal(dashSource.includes('<main'), false);
+  assert.equal(dashSource.includes('/shanti-sthal'), false);
 });
 
 test('Krishna guide, EmotionCheckIn, and Profile follow safety and opt-out rules', () => {
