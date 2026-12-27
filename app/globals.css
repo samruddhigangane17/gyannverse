@@ -87,3 +87,99 @@ h2 {
     inset 0 1px 0 rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(16px);
 }
+
+@keyframes yuktiFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes yuktiOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes yuktiAura {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.78;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes yuktiSheen {
+  0%,
+  55% {
+    opacity: 0;
+    transform: translate3d(-120%, 0, 0) skewX(-22deg);
+  }
+  70% {
+    opacity: 0.55;
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: translate3d(140%, 0, 0) skewX(-22deg);
+  }
+}
+
+@keyframes yuktiStarTwinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
+.yukti-animate-float,
+.yukti-animate-orbit,
+.yukti-animate-aura,
+.yukti-animate-sheen,
+.yukti-animate-twinkle {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yukti-animate-float {
+    animation: yuktiFloat 6.8s ease-in-out infinite;
+  }
+  .yukti-animate-orbit {
+    animation: yuktiOrbit 42s linear infinite;
+  }
+  .yukti-animate-aura {
+    animation: yuktiAura 5.4s ease-in-out infinite;
+  }
+  .yukti-animate-sheen {
+    animation: yuktiSheen 7.5s ease-in-out infinite;
+  }
+  .yukti-animate-twinkle {
+    animation: yuktiStarTwinkle 3.8s ease-in-out infinite;
+  }
+}
+
+.yukti-motion-paused {
+  animation-play-state: paused !important;
+}
+
+.yukti-emblem-mask {
+  mask-image: url('/images/yukti-emblem.webp');
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}

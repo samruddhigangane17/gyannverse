@@ -12,7 +12,6 @@ import { IslandMesh } from './IslandMesh';
 
 export type WorldFocusTarget = IslandSlug | 'kalpavriksha';
 
-// Staggered diagonal circular layout matching the YUKTI reference composition
 export const ISLAND_POSITIONS: Record<IslandSlug, [number, number, number]> = {
   prithvi: [-6.15, 1.45, -1.0],
   jal: [-4.75, -1.65, 1.1],
@@ -85,35 +84,47 @@ function WorldCameraController({
 
   useFrame((_, delta) => {
     const isNarrow = size.width < 640;
-    const focusTarget = selectedTarget ?? hoveredTarget;
-    const isLockedSelect = Boolean(selectedTarget);
 
-    if (focusTarget) {
+    if (selectedTarget) {
+      // Smooth full focus zoom when an island is selected, offset slightly left on desktop for the right Inspector card
       const [ix, iy, iz] =
-        focusTarget === 'kalpavriksha'
+        selectedTarget === 'kalpavriksha'
           ? KALPA_POSITION
-          : ISLAND_POSITIONS[focusTarget];
+          : ISLAND_POSITIONS[selectedTarget];
 
       const zoomDist =
-        focusTarget === 'kalpavriksha'
-          ? isLockedSelect
-            ? 6.6
-            : 7.8
+        selectedTarget === 'kalpavriksha'
+          ? isNarrow
+            ? 8.5
+            : 6.8
           : isNarrow
-          ? 6.8
-          : isLockedSelect
-          ? 5.0
-          : 6.35;
+          ? 7.2
+          : 5.5;
 
+      const panelOffsetX = isNarrow ? 0 : 1.15;
+      desiredPos.current.set(ix * 0.85 + panelOffsetX, iy + 0.18, iz + zoomDist);
+      desiredLook.current.set(ix + (isNarrow ? 0 : 0.75), iy - 0.15, iz);
+    } else if (hoveredTarget) {
+      // Subtle, steady hover lean (no jarring jump under the cursor)
+      const [ix, iy, iz] =
+        hoveredTarget === 'kalpavriksha'
+          ? KALPA_POSITION
+          : ISLAND_POSITIONS[hoveredTarget];
+
+      const lean = 0.28;
       desiredPos.current.set(
-        ix * (isNarrow ? 0.92 : isLockedSelect ? 0.85 : 0.72),
-        iy + 0.25,
-        iz + zoomDist
+        THREE.MathUtils.lerp(0, ix, lean),
+        THREE.MathUtils.lerp(0.15, iy + 0.2, lean),
+        THREE.MathUtils.lerp(isNarrow ? 24.5 : 13.0, iz + 7.2, 0.42)
       );
-      desiredLook.current.set(ix, iy - 0.15, iz);
+      desiredLook.current.set(
+        THREE.MathUtils.lerp(0, ix, 0.38),
+        THREE.MathUtils.lerp(0.05, iy - 0.1, 0.38),
+        THREE.MathUtils.lerp(-0.8, iz, 0.38)
+      );
     } else {
-      const parallaxX = reducedMotion ? 0 : pointer.x * 0.65;
-      const parallaxY = reducedMotion ? 0 : pointer.y * 0.3;
+      const parallaxX = reducedMotion ? 0 : pointer.x * 0.55;
+      const parallaxY = reducedMotion ? 0 : pointer.y * 0.25;
       desiredPos.current.set(
         parallaxX,
         (isNarrow ? 0.25 : 0.15) + parallaxY,
@@ -122,8 +133,8 @@ function WorldCameraController({
       desiredLook.current.set(0, 0.05, -0.8);
     }
 
-    const speed = focusTarget && !isLockedSelect ? 2.8 : 3.8;
-    const alpha = reducedMotion ? 1 : Math.min(1, delta * speed);
+    const rate = selectedTarget ? 4.4 : hoveredTarget ? 3.2 : 3.8;
+    const alpha = reducedMotion ? 1 : 1 - Math.exp(-rate * delta);
     camera.position.lerp(desiredPos.current, alpha);
     currentLook.current.lerp(desiredLook.current, alpha);
     camera.lookAt(currentLook.current);
@@ -136,6 +147,7 @@ function KalpavrikshaHeroIsland({
   crystals,
   hovered,
   selected,
+  dimmed,
   reducedMotion,
   onHover,
   onSelect,
@@ -143,11 +155,14 @@ function KalpavrikshaHeroIsland({
   crystals: number;
   hovered: boolean;
   selected: boolean;
+  dimmed: boolean;
   reducedMotion: boolean;
   onHover: (target: WorldFocusTarget | null) => void;
   onSelect: (target: WorldFocusTarget) => void;
 }) {
   const groupRef = useRef<THREE.Group>(null);
+  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+
   const { texture, haloTex, beamTex } = useMemo(() => {
     const loader = new THREE.TextureLoader();
     const tex = loader.load('/images/islands/kalpavriksha.webp');
@@ -166,14 +181,19 @@ function KalpavrikshaHeroIsland({
   }, [texture, haloTex, beamTex]);
 
   useFrame((_, delta) => {
-    if (!groupRef.current) return;
-    const targetScale = hovered || selected ? 1.08 : 1.0;
-    const s = THREE.MathUtils.lerp(
-      groupRef.current.scale.x,
-      targetScale,
-      Math.min(1, delta * 6)
-    );
-    groupRef.current.scale.setScalar(s);
+    const damp = reducedMotion ? 1 : 1 - Math.exp(-7 * delta);
+    if (groupRef.current) {
+      const targetScale = selected ? 1.1 : hovered ? 1.06 : dimmed ? 0.94 : 1.0;
+      const s = THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, damp);
+      groupRef.current.scale.setScalar(s);
+    }
+    if (matRef.current) {
+      matRef.current.opacity = THREE.MathUtils.lerp(
+        matRef.current.opacity,
+        dimmed ? 0.58 : 1,
+        damp
+      );
+    }
   });
 
   const height = 5.15;
@@ -212,7 +232,7 @@ function KalpavrikshaHeroIsland({
             <meshBasicMaterial
               map={beamTex}
               transparent
-              opacity={hovered || selected ? 0.92 : 0.7}
+              opacity={dimmed ? 0.3 : hovered || selected ? 0.92 : 0.7}
               depthWrite={false}
             />
           </mesh>
@@ -221,22 +241,24 @@ function KalpavrikshaHeroIsland({
             <meshBasicMaterial
               map={haloTex}
               transparent
-              opacity={hovered || selected ? 1 : 0.85 + Math.min(5, crystals) * 0.03}
+              opacity={dimmed ? 0.35 : hovered || selected ? 1 : 0.85 + Math.min(5, crystals) * 0.03}
               depthWrite={false}
             />
           </mesh>
           <mesh position={[0, 0, 0]}>
             <planeGeometry args={[width, height]} />
             <meshBasicMaterial
+              ref={matRef}
               map={texture}
               transparent
+              opacity={1}
               alphaTest={0.04}
               toneMapped={false}
             />
           </mesh>
         </Billboard>
 
-        {!reducedMotion && (
+        {!reducedMotion && !dimmed && (
           <Sparkles
             count={hovered || selected ? 60 : 46}
             scale={[5.8, 4.6, 2.2]}
@@ -249,19 +271,21 @@ function KalpavrikshaHeroIsland({
 
         <pointLight
           position={[0, 1.2, 1.6]}
-          intensity={hovered || selected ? 3.5 : 2.8}
+          intensity={dimmed ? 1.0 : hovered || selected ? 3.5 : 2.8}
           distance={15}
           color="#FBBF24"
         />
 
-        <CanvasPillLabel
-          position={[0, -0.58, 0.95]}
-          title="Kalpavriksha"
-          subtitle={`${crystals}/5 Crystals`}
-          accentHex="#FBBF24"
-          highlighted
-          scaleWidth={2.45}
-        />
+        {!dimmed ? (
+          <CanvasPillLabel
+            position={[0, -0.58, 0.95]}
+            title="Kalpavriksha"
+            subtitle={`${crystals}/5 Crystals`}
+            accentHex="#FBBF24"
+            highlighted
+            scaleWidth={2.45}
+          />
+        ) : null}
       </group>
     </Float>
   );
@@ -329,11 +353,7 @@ export default function WorldMapScene({
       />
       <CosmicBackdrop duskMode reducedMotion={reducedMotion} />
 
-      {/* Empty-sky raycast catcher so fast cursor movement out to sky clears hover reliably */}
-      <mesh
-        position={[0, 0, -18]}
-        onPointerOver={() => onHover(null)}
-      >
+      <mesh position={[0, 0, -18]} onPointerOver={() => onHover(null)}>
         <planeGeometry args={[80, 45]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
@@ -343,20 +363,21 @@ export default function WorldMapScene({
         color="#FDE68A"
         lineWidth={1.6}
         transparent
-        opacity={0.48}
+        opacity={selectedTarget ? 0.22 : 0.48}
       />
       <Line
         points={outerLoopPoints}
         color="#D8B978"
         lineWidth={1}
         transparent
-        opacity={0.26}
+        opacity={selectedTarget ? 0.12 : 0.26}
       />
 
       <KalpavrikshaHeroIsland
         crystals={crystals}
         hovered={hoveredTarget === 'kalpavriksha'}
         selected={selectedTarget === 'kalpavriksha'}
+        dimmed={Boolean(selectedTarget && selectedTarget !== 'kalpavriksha')}
         reducedMotion={reducedMotion}
         onHover={onHover}
         onSelect={onSelect}
@@ -369,6 +390,7 @@ export default function WorldMapScene({
           position={ISLAND_POSITIONS[island.slug]}
           hovered={hoveredTarget === island.slug}
           selected={selectedTarget === island.slug}
+          dimmed={Boolean(selectedTarget && selectedTarget !== island.slug)}
           completed={Boolean(crystalsAwardedByGame[island.gameId])}
           reducedMotion={reducedMotion}
           scale={island.slug === 'prithvi' || island.slug === 'vayu' ? 0.94 : 1.0}
