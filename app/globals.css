@@ -1,9 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --gyann-navy: #10172a;
-  --gyann-indigo: #1c2140;
-  --gyann-gold: #d6a84f;
+  --gyann-navy: #111126;
+  --gyann-indigo: #211C3B;
+  --gyann-gold: #D8B978;
+  --yukti-violet: #383052;
+  --yukti-lavender: #9386b8;
+  --yukti-lilac: #d8c9e8;
+  --yukti-cream: #efe4c8;
+  --yukti-sage: #90aba6;
   --background: var(--gyann-navy);
   --foreground: #f8fafc;
 }
@@ -41,4 +46,22 @@ body {
   padding: 0 !important;
   border: 0 !important;
   white-space: nowrap !important;
+}
+
+h1, h2 {
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: 0.02em;
+}
+
+/* Night sky behind every page: a soft violet glow and a few still stars */
+.yukti-sky {
+  background-color: var(--gyann-navy);
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, var(--yukti-lilac), transparent),
+    radial-gradient(1px 1px at 70% 15%, var(--yukti-cream), transparent),
+    radial-gradient(1px 1px at 85% 60%, var(--yukti-lavender), transparent),
+    radial-gradient(1px 1px at 40% 80%, var(--yukti-lilac), transparent),
+    radial-gradient(ellipse at 50% 0%, var(--yukti-violet), transparent 70%);
+  background-size: 260px 260px, 310px 310px, 370px 370px, 290px 290px, 100% 900px;
+  background-repeat: repeat, repeat, repeat, repeat, no-repeat;
 }
