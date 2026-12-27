@@ -3,7 +3,17 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Flower2, Sparkles, TreePine } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Flower2,
+  Gamepad2,
+  Sparkles,
+  TreePine,
+} from 'lucide-react';
 import { GAMES, ISLANDS, getIslandBySlug } from '@/lib/data/islands';
 import type { WorldFocusTarget } from '@/components/three/WorldMapScene';
 import { getKalpavrikshaStage, useAppStore } from '@/store/useAppStore';
@@ -22,6 +32,15 @@ const WorldMapScene = dynamic(
     ),
   }
 );
+
+const TOUR_ORDER: WorldFocusTarget[] = [
+  'prithvi',
+  'jal',
+  'agni',
+  'vayu',
+  'akash',
+  'kalpavriksha',
+];
 
 export function WorldExplorer() {
   const hydrated = useHydrated();
@@ -45,6 +64,24 @@ export function WorldExplorer() {
     };
   }, []);
 
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && selectedTarget) {
+        setSelectedTarget(null);
+      } else if (e.key === 'ArrowRight' && selectedTarget) {
+        const idx = TOUR_ORDER.indexOf(selectedTarget);
+        setSelectedTarget(TOUR_ORDER[(idx + 1) % TOUR_ORDER.length]);
+      } else if (e.key === 'ArrowLeft' && selectedTarget) {
+        const idx = TOUR_ORDER.indexOf(selectedTarget);
+        setSelectedTarget(
+          TOUR_ORDER[(idx - 1 + TOUR_ORDER.length) % TOUR_ORDER.length]
+        );
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedTarget]);
+
   function handleHoverTarget(target: WorldFocusTarget | null) {
     if (hoverLeaveTimer.current !== null) {
       window.clearTimeout(hoverLeaveTimer.current);
@@ -54,11 +91,10 @@ export function WorldExplorer() {
       setHoveredTarget(target);
       return;
     }
-    // Brief hysteresis prevents zoom flicker when camera moves under the cursor
     hoverLeaveTimer.current = window.setTimeout(() => {
       setHoveredTarget(null);
       hoverLeaveTimer.current = null;
-    }, 320);
+    }, 240);
   }
 
   function handleSelectTarget(target: WorldFocusTarget) {
@@ -66,17 +102,39 @@ export function WorldExplorer() {
     playTone(587.33, 0.2, 0.04, 'triangle', soundEnabled);
   }
 
-  const activeTarget = selectedTarget ?? hoveredTarget;
-  const activeIsland =
-    activeTarget && activeTarget !== 'kalpavriksha'
-      ? getIslandBySlug(activeTarget)
+  function stepSelected(dir: -1 | 1) {
+    const current = selectedTarget ?? 'prithvi';
+    const idx = TOUR_ORDER.indexOf(current);
+    const next = TOUR_ORDER[(idx + dir + TOUR_ORDER.length) % TOUR_ORDER.length];
+    handleSelectTarget(next);
+  }
+
+  const hoveredIsland =
+    !selectedTarget && hoveredTarget && hoveredTarget !== 'kalpavriksha'
+      ? getIslandBySlug(hoveredTarget)
       : undefined;
-  const activeGame = activeIsland ? GAMES[activeIsland.gameId] : undefined;
+  const hoveredGame = hoveredIsland ? GAMES[hoveredIsland.gameId] : undefined;
+
+  const selectedIsland =
+    selectedTarget && selectedTarget !== 'kalpavriksha'
+      ? getIslandBySlug(selectedTarget)
+      : undefined;
+  const selectedGame = selectedIsland ? GAMES[selectedIsland.gameId] : undefined;
+
   const kalpaStage = getKalpavrikshaStage({
     crystals: hydrated ? crystals : 0,
     sessions: hydrated ? sessions : [],
     mindfulnessCount: hydrated ? mindfulnessCount : 0,
   });
+
+  const motionProps = reducedMotion
+    ? { initial: false, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.1 } }
+    : {
+        initial: { opacity: 0, y: 14, scale: 0.98 },
+        animate: { opacity: 1, y: 0, scale: 1 },
+        exit: { opacity: 0, y: 10, scale: 0.98 },
+        transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const },
+      };
 
   return (
     <section
@@ -85,7 +143,7 @@ export function WorldExplorer() {
     >
       <h1 className="visually-hidden">Yukti Five-Island Universe</h1>
 
-      {/* Full-bleed 3D / 2.5D illustrated world */}
+      {/* Full-bleed interactive 3D world */}
       <div className="absolute inset-0">
         <WorldMapScene
           hoveredTarget={hoveredTarget}
@@ -99,107 +157,221 @@ export function WorldExplorer() {
         />
       </div>
 
-      {/* Top-right Return button when zoomed/locked onto an island */}
-      {selectedTarget ? (
-        <div className="pointer-events-none relative z-10 flex justify-end px-4 pt-20 sm:px-6">
-          <button
-            type="button"
-            onClick={() => setSelectedTarget(null)}
-            className="pointer-events-auto inline-flex min-h-10 items-center gap-2 rounded-full border border-[#D8B978]/60 bg-[#090B1A]/85 px-4 py-2 text-xs font-semibold text-[#EFE4C8] shadow-lg backdrop-blur hover:bg-[#1B1838]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Return to World Map
-          </button>
-        </div>
-      ) : null}
+      {/* Top HUD Bar: Compact Realm Progress (left) + Hover Whisper or Return CTA */}
+      <div className="pointer-events-none relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 pt-40 sm:px-6 sm:pt-32 md:pt-20">
+        <button
+          type="button"
+          onClick={() => handleSelectTarget('kalpavriksha')}
+          className="pointer-events-auto yukti-glass inline-flex min-h-10 items-center gap-3 rounded-full px-4 py-1.5 text-xs transition hover:border-[#D8B978]/60"
+          title="Focus Kalpavriksha progress"
+        >
+          <span className="font-semibold text-[#EFE4C8]">
+            {hydrated ? crystals : 0}/5 Realms
+          </span>
+          <span className="flex items-center gap-1.5" aria-hidden="true">
+            {ISLANDS.map((isl) => {
+              const lit = hydrated && Boolean(crystalsAwardedByGame[isl.gameId]);
+              return (
+                <span
+                  key={isl.slug}
+                  className="h-2 w-2 rounded-full transition-opacity"
+                  style={{
+                    backgroundColor: isl.accentHex,
+                    opacity: lit ? 1 : 0.28,
+                    boxShadow: lit ? `0 0 8px ${isl.accentHex}` : 'none',
+                  }}
+                />
+              );
+            })}
+          </span>
+        </button>
 
-      {/* Hovered or Selected Island Info Card */}
-      {activeIsland && activeGame ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-end px-4 sm:bottom-24 sm:px-6">
-          <div
-            aria-live="polite"
-            onMouseEnter={() => handleHoverTarget(activeIsland.slug)}
-            onMouseLeave={() => handleHoverTarget(null)}
-            className="pointer-events-auto yukti-glass w-full max-w-md rounded-2xl p-5"
-          >
-            <div className="flex items-center justify-between gap-2">
+        {/* Lightweight Hover Whisper Pill in overview */}
+        <AnimatePresence mode="wait">
+          {selectedTarget ? (
+            <motion.button
+              key="return-btn"
+              type="button"
+              onClick={() => setSelectedTarget(null)}
+              {...motionProps}
+              className="pointer-events-auto inline-flex min-h-10 items-center gap-2 rounded-full border border-[#D8B978]/60 bg-[#090B1A]/85 px-4 py-2 text-xs font-semibold text-[#EFE4C8] shadow-lg backdrop-blur hover:bg-[#1B1838]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Return to World Map
+              <span className="hidden rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-slate-300 sm:inline">
+                Esc
+              </span>
+            </motion.button>
+          ) : hoveredIsland && hoveredGame ? (
+            <motion.div
+              key={`whisper-${hoveredIsland.slug}`}
+              aria-live="polite"
+              {...motionProps}
+              className="yukti-glass hidden items-center gap-2.5 rounded-full px-4 py-2 text-xs sm:inline-flex"
+            >
               <span
-                className="rounded-full px-3 py-0.5 text-xs font-semibold text-[#090B1A]"
-                style={{ backgroundColor: activeIsland.accentHex }}
-              >
-                {activeIsland.elementLabel} · {activeIsland.skillDomain}
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: hoveredIsland.accentHex }}
+                aria-hidden="true"
+              />
+              <span className="font-semibold text-white">
+                {hoveredIsland.name} ({hoveredIsland.elementLabel})
               </span>
-              {hydrated && crystalsAwardedByGame[activeGame.id] ? (
-                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#D8B978]">
-                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  Crystal Held
-                </span>
-              ) : null}
-            </div>
+              <span className="text-slate-400">·</span>
+              <span className="text-[#EFE4C8]">{hoveredGame.title}</span>
+              <span className="text-slate-400">· Click to explore</span>
+            </motion.div>
+          ) : hoveredTarget === 'kalpavriksha' ? (
+            <motion.div
+              key="whisper-kalpa"
+              aria-live="polite"
+              {...motionProps}
+              className="yukti-glass hidden items-center gap-2 rounded-full px-4 py-2 text-xs sm:inline-flex"
+            >
+              <TreePine className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+              <span className="font-semibold text-white">
+                Kalpavriksha · {kalpaStage.label}
+              </span>
+              <span className="text-slate-400">· Click to view growth</span>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
 
-            <h2 className="mt-3 text-2xl font-semibold text-white">
-              {activeIsland.name} — {activeGame.title}
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-300">
-              {activeIsland.description}
-            </p>
-            <p className="mt-2 text-xs italic text-slate-400">
-              {activeIsland.lore}
-            </p>
-
-            <div className="mt-4 flex flex-wrap gap-2.5">
-              <Link
-                href={`/island/${activeIsland.slug}`}
-                className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#D8B978] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#090B1A] hover:bg-[#EFE4C8]"
-              >
-                Enter Island
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-              <Link
-                href={`/play/${activeGame.id}`}
-                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-white/25 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10"
-              >
-                Play {activeGame.title}
-              </Link>
-            </div>
-          </div>
-        </div>
-      ) : activeTarget === 'kalpavriksha' ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-20 z-10 flex justify-end px-4 sm:bottom-24 sm:px-6">
-          <div
-            aria-live="polite"
-            onMouseEnter={() => handleHoverTarget('kalpavriksha')}
-            onMouseLeave={() => handleHoverTarget(null)}
-            className="pointer-events-auto yukti-glass w-full max-w-md rounded-2xl p-5"
+      {/* Selected Island / Kalpavriksha Inspector Panel */}
+      <AnimatePresence mode="wait">
+        {selectedIsland && selectedGame ? (
+          <motion.div
+            key={`panel-${selectedIsland.slug}`}
+            {...motionProps}
+            className="pointer-events-none absolute inset-x-0 bottom-28 z-10 flex justify-end px-4 sm:bottom-24 sm:px-6"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8B978] px-3 py-0.5 text-xs font-semibold text-[#090B1A]">
-                <TreePine className="h-3.5 w-3.5" aria-hidden="true" />
-                Heart of Yukti
-              </span>
-              <span className="text-xs font-semibold text-[#EFE4C8]">
-                Stage {kalpaStage.stage}/5 · {hydrated ? crystals : 0}/5 Crystals
-              </span>
+            <div
+              aria-live="polite"
+              className="pointer-events-auto yukti-glass max-h-[calc(100dvh-16rem)] w-full max-w-md overflow-y-auto rounded-3xl p-5 sm:max-h-none sm:p-6"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className="rounded-full px-3 py-0.5 text-xs font-semibold text-[#090B1A]"
+                  style={{ backgroundColor: selectedIsland.accentHex }}
+                >
+                  {selectedIsland.elementLabel} · {selectedIsland.skillDomain}
+                </span>
+                {hydrated && crystalsAwardedByGame[selectedGame.id] ? (
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#D8B978]">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    Crystal Awakened
+                  </span>
+                ) : (
+                  <span className="text-xs text-slate-400">Crystal Waiting</span>
+                )}
+              </div>
+
+              <h2 className="mt-3 text-2xl font-semibold text-white">
+                {selectedIsland.name} — {selectedGame.title}
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
+                {selectedIsland.description}
+              </p>
+              <p className="mt-2 text-xs italic text-slate-400">
+                {selectedIsland.lore}
+              </p>
+
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <Link
+                  href={`/play/${selectedGame.id}`}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D8B978] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#090B1A] transition hover:bg-[#EFE4C8]"
+                >
+                  <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                  Play {selectedGame.title}
+                </Link>
+                <Link
+                  href={`/island/${selectedIsland.slug}`}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+                >
+                  Sanctuary Info
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              {/* Island Tour Controls */}
+              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => stepSelected(-1)}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-slate-300 hover:bg-white/10 hover:text-white"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Previous Realm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepSelected(1)}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-slate-300 hover:bg-white/10 hover:text-white"
+                >
+                  Next Realm
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            <h2 className="mt-3 text-2xl font-semibold text-white">
-              Kalpavriksha — {kalpaStage.label}
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-300">
-              The wish-fulfilling cosmic tree grows brighter with every element crystal,
-              island session, and mindful pause in Shanti Sthal.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2.5">
-              <Link
-                href="/dashboard"
-                className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#D8B978] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#090B1A] hover:bg-[#EFE4C8]"
-              >
-                View Growth &amp; Dashboard
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
+          </motion.div>
+        ) : selectedTarget === 'kalpavriksha' ? (
+          <motion.div
+            key="panel-kalpa"
+            {...motionProps}
+            className="pointer-events-none absolute inset-x-0 bottom-28 z-10 flex justify-end px-4 sm:bottom-24 sm:px-6"
+          >
+            <div
+              aria-live="polite"
+              className="pointer-events-auto yukti-glass max-h-[calc(100dvh-16rem)] w-full max-w-md overflow-y-auto rounded-3xl p-5 sm:max-h-none sm:p-6"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8B978] px-3 py-0.5 text-xs font-semibold text-[#090B1A]">
+                  <TreePine className="h-3.5 w-3.5" aria-hidden="true" />
+                  Heart of Yukti
+                </span>
+                <span className="text-xs font-semibold text-[#EFE4C8]">
+                  Stage {kalpaStage.stage}/5 · {hydrated ? crystals : 0}/5 Crystals
+                </span>
+              </div>
+              <h2 className="mt-3 text-2xl font-semibold text-white">
+                Kalpavriksha — {kalpaStage.label}
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
+                Your wish-fulfilling tree grows with every island crystal, game
+                session, and mindful pause in Shanti Sthal.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-2.5">
+                <Link
+                  href="/dashboard"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D8B978] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#090B1A] hover:bg-[#EFE4C8]"
+                >
+                  View Growth &amp; Dashboard
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs">
+                <button
+                  type="button"
+                  onClick={() => stepSelected(-1)}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-slate-300 hover:bg-white/10 hover:text-white"
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  Previous Realm
+                </button>
+                <button
+                  type="button"
+                  onClick={() => stepSelected(1)}
+                  className="inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-slate-300 hover:bg-white/10 hover:text-white"
+                >
+                  Next Realm
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      ) : null}
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Bottom-left N Compass */}
       <button
@@ -215,65 +387,105 @@ export function WorldExplorer() {
         N
       </button>
 
-      {/* Bottom-center 5-island dock */}
+      {/* Bottom-center organized dock (Kalpavriksha + 5 Realms) */}
       <nav
         aria-label="Island selector"
-        className="absolute inset-x-0 bottom-3 z-10 mx-auto flex max-w-xl flex-wrap items-center justify-center gap-1.5 px-3 sm:bottom-5 sm:gap-2"
+        className="absolute inset-x-0 bottom-3 z-10 mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-1.5 px-3 sm:bottom-5 sm:gap-2"
       >
-        <div className="yukti-glass flex flex-wrap items-center justify-center gap-1 rounded-full px-3 py-1.5 sm:gap-2 sm:px-4">
+        <div className="yukti-glass flex flex-wrap items-center justify-center gap-1 rounded-full px-2.5 py-1.5 sm:gap-1.5 sm:px-3.5">
           {ISLANDS.map((island) => {
-            const isActive = activeTarget === island.slug;
+            const isSelected = selectedTarget === island.slug;
+            const isHovered = !selectedTarget && hoveredTarget === island.slug;
             const hasCrystal =
               hydrated && Boolean(crystalsAwardedByGame[island.gameId]);
             return (
               <button
                 key={island.slug}
                 type="button"
-                onClick={() => handleSelectTarget(island.slug)}
+                onClick={() =>
+                  isSelected
+                    ? setSelectedTarget(null)
+                    : handleSelectTarget(island.slug)
+                }
                 onMouseEnter={() => handleHoverTarget(island.slug)}
                 onMouseLeave={() => handleHoverTarget(null)}
-                aria-pressed={selectedTarget === island.slug}
+                aria-pressed={isSelected}
                 className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
-                  isActive
-                    ? 'bg-[#D8B978]/25 text-[#EFE4C8] ring-1 ring-[#D8B978]'
+                  isSelected
+                    ? 'bg-[#D8B978] text-[#090B1A] shadow-[0_0_14px_rgba(216,185,120,0.45)]'
+                    : isHovered
+                    ? 'bg-white/15 text-[#EFE4C8] ring-1 ring-[#D8B978]/60'
                     : 'text-slate-200 hover:bg-white/10'
                 }`}
               >
                 <span
                   className="h-2.5 w-2.5 rounded-full"
-                  style={{ backgroundColor: island.accentHex }}
+                  style={{
+                    backgroundColor: isSelected ? '#090B1A' : island.accentHex,
+                  }}
                   aria-hidden="true"
                 />
                 {island.name}
-                {hasCrystal ? <span className="text-[#D8B978]">✦</span> : null}
+                {hasCrystal ? (
+                  <span className={isSelected ? 'text-[#090B1A]' : 'text-[#D8B978]'}>
+                    ✦
+                  </span>
+                ) : null}
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() =>
+              selectedTarget === 'kalpavriksha'
+                ? setSelectedTarget(null)
+                : handleSelectTarget('kalpavriksha')
+            }
+            onMouseEnter={() => handleHoverTarget('kalpavriksha')}
+            onMouseLeave={() => handleHoverTarget(null)}
+            aria-pressed={selectedTarget === 'kalpavriksha'}
+            className={`inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+              selectedTarget === 'kalpavriksha'
+                ? 'bg-[#D8B978] text-[#090B1A]'
+                : 'text-[#EFE4C8] hover:bg-white/10'
+            }`}
+          >
+            <TreePine className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Kalpavriksha</span>
+          </button>
         </div>
       </nav>
 
-      {/* Bottom-right Krishna Companion Pill */}
-      {!activeTarget ? (
-        <Link
-          href="/shanti"
-          className="yukti-glass group absolute right-6 bottom-5 z-10 hidden max-w-xs items-center gap-3 rounded-2xl px-4 py-3 transition hover:border-[#D8B978]/55 lg:flex"
-        >
-          <KrishnaAvatar size={46} />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs leading-snug text-slate-200">
-              Explore the five elements, complete games and earn your crystals.
-            </p>
-            <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-300">
-              <Flower2 className="h-3 w-3" aria-hidden="true" />
-              Visit Shanti Sthal
-            </span>
-          </div>
-          <ArrowRight
-            className="h-4 w-4 shrink-0 text-[#D8B978] transition-transform group-hover:translate-x-0.5"
-            aria-hidden="true"
-          />
-        </Link>
-      ) : null}
+      {/* Bottom-right Krishna Companion Pill (desktop) */}
+      <AnimatePresence>
+        {!selectedTarget ? (
+          <motion.div
+            key="krishna-pill"
+            {...motionProps}
+            className="absolute right-6 bottom-5 z-10 hidden lg:block"
+          >
+            <Link
+              href="/shanti"
+              className="yukti-glass group flex max-w-xs items-center gap-3 rounded-2xl px-4 py-3 transition hover:border-[#D8B978]/55"
+            >
+              <KrishnaAvatar size={46} />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs leading-snug text-slate-200">
+                  Click any island to zoom in, or visit Shanti Sthal to breathe.
+                </p>
+                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-300">
+                  <Flower2 className="h-3 w-3" aria-hidden="true" />
+                  Visit Shanti Sthal
+                </span>
+              </div>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 text-[#D8B978] transition-transform group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </Link>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </section>
   );
 }

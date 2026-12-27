@@ -12,6 +12,7 @@ interface IslandMeshProps {
   position: [number, number, number];
   hovered: boolean;
   selected: boolean;
+  dimmed?: boolean;
   completed?: boolean;
   reducedMotion?: boolean;
   showLabel?: boolean;
@@ -52,6 +53,7 @@ export function IslandMesh({
   position,
   hovered,
   selected,
+  dimmed = false,
   completed = false,
   reducedMotion = false,
   showLabel = true,
@@ -60,7 +62,16 @@ export function IslandMesh({
   onSelect,
 }: IslandMeshProps) {
   const groupRef = useRef<THREE.Group>(null);
-  const targetScale = hovered || selected ? scale * 1.11 : scale;
+  const islandMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const glowMatRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  const targetScale = selected
+    ? scale * 1.12
+    : hovered
+    ? scale * 1.08
+    : dimmed
+    ? scale * 0.94
+    : scale;
 
   const { texture, glowTex } = useMemo(() => {
     const loader = new THREE.TextureLoader();
@@ -81,13 +92,28 @@ export function IslandMesh({
   }, [texture, glowTex]);
 
   useFrame((_, delta) => {
-    if (!groupRef.current) return;
-    const s = THREE.MathUtils.lerp(
-      groupRef.current.scale.x,
-      targetScale,
-      Math.min(1, delta * 7)
-    );
-    groupRef.current.scale.setScalar(s);
+    const damp = reducedMotion ? 1 : 1 - Math.exp(-8 * delta);
+    if (groupRef.current) {
+      const s = THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, damp);
+      groupRef.current.scale.setScalar(s);
+    }
+    if (islandMatRef.current) {
+      const targetOpacity = dimmed ? 0.58 : 1;
+      islandMatRef.current.opacity = THREE.MathUtils.lerp(
+        islandMatRef.current.opacity,
+        targetOpacity,
+        damp
+      );
+    }
+    if (glowMatRef.current) {
+      const targetGlow =
+        hovered || selected ? 1 : dimmed ? 0.15 : completed ? 0.72 : 0.45;
+      glowMatRef.current.opacity = THREE.MathUtils.lerp(
+        glowMatRef.current.opacity,
+        targetGlow,
+        damp
+      );
+    }
   });
 
   const planeHeight = 3.55;
@@ -112,38 +138,38 @@ export function IslandMesh({
       }}
     >
       <Billboard follow lockX={false} lockY={false} lockZ={false}>
-        {/* Soft radial aura behind island (zero hard edges) */}
-        <mesh position={[0, 0.05, -0.35]}>
-          <planeGeometry args={[5.4, 5.4]} />
-          <meshBasicMaterial
-            map={glowTex}
-            transparent
-            opacity={hovered || selected ? 1 : completed ? 0.72 : 0.45}
-            depthWrite={false}
-          />
-        </mesh>
-
-        {/* Invisible generous hit-disc so hovering over gaps between floating rocks never flickers */}
         <mesh position={[0, 0, -0.05]}>
           <circleGeometry args={[1.95, 24]} />
           <meshBasicMaterial transparent opacity={0} depthWrite={false} />
         </mesh>
 
-        {/* Crisp illustrated island cutout */}
+        <mesh position={[0, 0.05, -0.35]}>
+          <planeGeometry args={[5.4, 5.4]} />
+          <meshBasicMaterial
+            ref={glowMatRef}
+            map={glowTex}
+            transparent
+            opacity={0.45}
+            depthWrite={false}
+          />
+        </mesh>
+
         <mesh position={[0, 0, 0]}>
           <planeGeometry args={[planeWidth, planeHeight]} />
           <meshBasicMaterial
+            ref={islandMatRef}
             map={texture}
             transparent
+            opacity={1}
             alphaTest={0.04}
             toneMapped={false}
           />
         </mesh>
       </Billboard>
 
-      {!reducedMotion && (
+      {!reducedMotion && !dimmed && (
         <Sparkles
-          count={hovered || selected ? 24 : 12}
+          count={hovered || selected ? 26 : 12}
           scale={[3.4, 2.8, 1.8]}
           size={hovered || selected ? 2.5 : 1.7}
           speed={0.32}
@@ -154,12 +180,12 @@ export function IslandMesh({
 
       <pointLight
         position={[0, 0.5, 1.2]}
-        intensity={hovered || selected ? 2.2 : 0.9}
+        intensity={hovered || selected ? 2.2 : dimmed ? 0.35 : 0.9}
         distance={7}
         color={island.accentHex}
       />
 
-      {showLabel ? (
+      {showLabel && !dimmed ? (
         <CanvasPillLabel
           position={[0, -0.78, 0.85]}
           title={`${island.name.toUpperCase()}${completed ? ' ✦' : ''}`}
