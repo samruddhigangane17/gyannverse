@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  --gyann-navy: #10172a;
+  --gyann-indigo: #1c2140;
+  --gyann-gold: #d6a84f;
+  --background: var(--gyann-navy);
+  --foreground: #f8fafc;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-navy: var(--gyann-navy);
+  --color-indigo: var(--gyann-indigo);
+  --color-gold: var(--gyann-gold);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+}
+
+/* Visible high-contrast keyboard focus ring */
+:where(a:any-link, button, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 3px solid var(--gyann-gold);
+  outline-offset: 3px;
+}
+
+/* Screen-reader only utility that reveals skip links on focus */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
