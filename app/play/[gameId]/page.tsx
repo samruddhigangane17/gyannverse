@@ -1,3 +1,4 @@
+import MemoryGarden from '@/games/memory-garden/MemoryGarden';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
@@ -33,21 +34,14 @@ async function GameContent({
         </span>
       </div>
 
-      <section className="rounded-2xl border border-white/10 bg-[#1C2140] p-6 sm:p-8 space-y-4">
-        <h1 className="text-3xl font-semibold text-white">{game.title}</h1>
-        <p className="text-slate-300">{game.tagline}</p>
-        <p className="text-xs text-slate-400">
-          Focus: {game.cognitiveFocus} · Implement inside{' '}
-          <code className="rounded bg-white/10 px-1.5 py-0.5 text-slate-200">
-            games/{game.id}/
-          </code>{' '}
-          using{' '}
-          <code className="rounded bg-white/10 px-1.5 py-0.5 text-slate-200">
-            GameProps
-          </code>
-          .
-        </p>
-      </section>
+      {game.id === 'memory-garden' ? (
+        <MemoryGarden />
+      ) : (
+        <section className="rounded-2xl border border-white/10 bg-[#1C2140] p-6 sm:p-8 space-y-4">
+          <h1 className="text-3xl font-semibold text-white">{game.title}</h1>
+          <p className="text-slate-300">{game.tagline}</p>
+        </section>
+      )}
     </div>
   );
 }
