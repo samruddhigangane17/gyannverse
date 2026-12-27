@@ -4,7 +4,9 @@ import { useRouter } from 'next/navigation';
 import { useState, type ComponentType } from 'react';
 import { EmotionCheckIn } from '@/components/krishna/EmotionCheckIn';
 import { KrishnaGuide } from '@/components/krishna/KrishnaGuide';
+import { EmotionMatchGame } from '@/games/emotion-match';
 import LogicForgeGame from '@/games/logic-forge/LogicForgeGame';
+import MemoryGarden from '@/games/memory-garden/MemoryGarden';
 import { useAppStore } from '@/store/useAppStore';
 import type { Difficulty, GameMeta, GameProps, GameResult, GameId } from '@/types';
 import { card, primary, secondary } from './styles';
@@ -13,6 +15,7 @@ import { useHydrated } from './useHydrated';
 // Each game owner adds their module here (one line) once it is merged.
 const GAME_MODULES: Partial<Record<GameId, ComponentType<GameProps>>> = {
   'logic-forge': LogicForgeGame,
+  'emotion-match': EmotionMatchGame,
 };
 
 type Phase = 'intro' | 'playing' | 'results';
@@ -24,6 +27,7 @@ export function GameShell({ game }: { game: GameMeta }) {
   const record = useAppStore((s) => s.recordGameCompletion);
   const [picked, setPicked] = useState<Difficulty | null>(null);
   const [phase, setPhase] = useState<Phase>('intro');
+  const [round, setRound] = useState(0);
   const [result, setResult] = useState<(GameResult & { crystal: boolean }) | null>(null);
   const difficulty = picked ?? saved;
   const Game = GAME_MODULES[game.id];
@@ -45,7 +49,18 @@ export function GameShell({ game }: { game: GameMeta }) {
         <p className="text-slate-300">{game.tagline}</p>
       </header>
 
-      {!Game ? (
+      {game.id === 'memory-garden' ? (
+        // Memory Garden saves its own result and shows its own reward, so it runs outside GameProps.
+        <>
+          <KrishnaGuide message="Turn over two cards at a time and find the pairs." />
+          <EmotionCheckIn />
+          <MemoryGarden key={round} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={secondary} onClick={() => setRound(round + 1)}>Play again</button>
+            <button type="button" className={secondary} onClick={exit}>Exit</button>
+          </div>
+        </>
+      ) : !Game ? (
         <p className={card}>This activity is still being built. Please try another island.</p>
       ) : phase === 'intro' ? (
         <>
