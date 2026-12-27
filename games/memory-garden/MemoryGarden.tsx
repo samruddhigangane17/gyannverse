@@ -13,11 +13,7 @@ type Card = {
 
 const symbols = ['🌸', '🌿', '🌻', '🍀', '🌷', '🌼'];
 
-// [left %, top %, size in px] around the edge of the island
-const TREES = [
-  [2, 4, 46], [22, -3, 34], [72, -3, 38], [90, 6, 50],
-  [-2, 45, 40], [93, 48, 36], [3, 84, 34], [89, 86, 42],
-];
+
 
 export default function MemoryGarden() {
   const recordGameCompletion = useAppStore(
@@ -136,9 +132,18 @@ export default function MemoryGarden() {
         <RewardPopup awarded={awarded} onClose={() => setShowReward(false)} />
       )}
 
-      <div className={styles.sun} aria-hidden />
-      {[0, 1, 2].map((n) => (
-        <div key={n} className={styles.cloud} style={{ top: 70 + n * 38, animationDelay: `${n * -13}s` }} aria-hidden />
+      {Array.from({ length: 28 }, (_, n) => (
+        <span
+          key={n}
+          className={styles.firefly}
+          style={{
+            left: `${(n * 37) % 97}%`,
+            top: `${12 + ((n * 53) % 84)}%`,
+            animationDuration: `${5 + (n % 5)}s, ${2 + (n % 3)}s`,
+            animationDelay: `${n * -0.9}s, ${n * -0.4}s`,
+          }}
+          aria-hidden
+        />
       ))}
 
       <div className={styles.hud}>
@@ -152,12 +157,6 @@ export default function MemoryGarden() {
 
       <div className={styles.viewport}>
         <div className={styles.island}>
-          {TREES.map(([left, top, size], n) => (
-            <span key={n} className={styles.stand} style={{ left: `${left}%`, top: `${top}%`, fontSize: size }} aria-hidden>
-              <span className={styles.sway} style={{ animationDelay: `${n * -0.7}s` }}>{n % 3 ? '🌳' : '🌲'}</span>
-            </span>
-          ))}
-
           <div className={styles.board}>
             {cards.map((card) => {
               const revealed = selected.includes(card.id) || card.matched;
@@ -171,7 +170,7 @@ export default function MemoryGarden() {
                   className={`${styles.tile} ${revealed ? styles.revealed : ''} ${card.matched ? styles.matched : ''}`}
                 >
                   <span className={styles.flip}>
-                    <span className={styles.front}>🌱</span>
+                    <span className={styles.front}>✨</span>
                     <span className={styles.back}>{card.matched ? '' : card.symbol}</span>
                   </span>
                   {card.matched && (
@@ -184,11 +183,6 @@ export default function MemoryGarden() {
         </div>
       </div>
 
-      {[0, 1, 2].map((n) => (
-        <span key={n} className={styles.butterfly} style={{ top: `${30 + n * 22}%`, animationDelay: `${n * -5}s` }} aria-hidden>
-          🦋
-        </span>
-      ))}
     </div>
   );
 }

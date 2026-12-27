@@ -5,44 +5,31 @@
   overflow: hidden;
   border-radius: 24px;
   padding: 20px 12px 48px;
-  background: linear-gradient(#7dd3fc, #e0f2fe 55%, #38bdf8 56%, #0369a1);
-  color: #064e3b;
+  background: #111033 url('/images/firefly-meadow.webp') center / cover;
+  color: #fef9c3;
 }
 .hud { position: relative; z-index: 1; text-align: center; }
+.hud { text-shadow: 0 2px 8px #000; }
 .hud h2 { font-size: 1.9rem; font-weight: 700; }
 
-.sun {
-  position: absolute; top: 24px; right: 32px;
-  width: 56px; height: 56px; border-radius: 50%;
-  background: #fde047; box-shadow: 0 0 45px 18px #fef08a;
-}
-.cloud {
-  position: absolute; left: -130px;
-  width: 110px; height: 28px; border-radius: 99px;
-  background: #fff; opacity: 0.85;
-  box-shadow: 30px -14px 0 -2px #fff;
-  animation: drift 38s linear infinite;
+.firefly {
+  position: absolute; width: 6px; height: 6px; border-radius: 50%;
+  background: #fef08a; pointer-events: none; z-index: 2;
+  box-shadow: 0 0 10px 4px rgba(250, 204, 21, 0.7);
+  animation: wander ease-in-out infinite alternate, glow ease-in-out infinite alternate;
 }
 
-.viewport { perspective: 1100px; padding: 30px 4% 0; }
+.viewport { perspective: 1100px; padding: 90px 4% 0; }
 .island {
   position: relative;
   max-width: 480px; margin: 0 auto;
   padding: 11%;
   border-radius: 28%;
-  background: radial-gradient(circle, #a3e635, #4ade80 55%, #16a34a);
+  background: radial-gradient(circle, rgba(63, 98, 18, 0.75), rgba(30, 27, 75, 0.8));
   transform: rotateX(42deg);
   transform-style: preserve-3d;
-  box-shadow: 0 14px 0 #92400e, 0 30px 0 #78350f, 0 55px 40px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 14px 0 #1e1b4b, 0 0 45px rgba(250, 204, 21, 0.35), 0 50px 40px rgba(0, 0, 0, 0.5);
 }
-
-/* Things that stand upright on the tilted ground */
-.stand {
-  position: absolute; line-height: 1; pointer-events: none;
-  transform-origin: bottom center;
-  transform: translateY(-50%) rotateX(-42deg);
-}
-.sway { display: block; transform-origin: bottom; animation: sway 3.5s ease-in-out infinite alternate; }
 
 .board {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 4%;
@@ -72,22 +59,21 @@
   backface-visibility: hidden;
   font-size: clamp(1.4rem, 6vw, 2.6rem);
 }
-.front { background: linear-gradient(145deg, #d6d3d1, #a8a29e); box-shadow: 0 7px 0 #57534e; }
-.back { background: #fefce8; transform: rotateY(180deg); }
-.matched .back { background: #854d0e; box-shadow: inset 0 0 14px #451a03; }
+.front { background: linear-gradient(145deg, #4c1d95, #1e1b4b); box-shadow: 0 7px 0 #0f0a2e, 0 0 14px rgba(250, 204, 21, 0.45); }
+.back { background: #fde68a; transform: rotateY(180deg); }
+.matched .back { background: #312e81; box-shadow: 0 0 22px #facc15; }
 
 .bloom {
   position: absolute; left: 0; right: 0; bottom: 45%;
   text-align: center; pointer-events: none;
+  filter: drop-shadow(0 0 10px #fde047);
   font-size: clamp(2rem, 9vw, 4rem); line-height: 1;
   transform-origin: bottom;
   animation: grow 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both;
 }
 
-.butterfly { position: absolute; left: -40px; font-size: 1.5rem; pointer-events: none; animation: flutter 16s linear infinite; }
-
-@keyframes drift { to { transform: translateX(1000px); } }
-@keyframes sway { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+@keyframes wander { to { transform: translate(28px, -36px); } }
+@keyframes glow { from { opacity: 0.2; } to { opacity: 1; } }
 @keyframes grow {
   from { transform: translateZ(26px) rotateX(-42deg) scale(0); }
   to { transform: translateZ(26px) rotateX(-42deg) scale(1); }
@@ -100,7 +86,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cloud, .sway, .butterfly { animation: none; }
+  .firefly { animation: none; }
   .bloom { animation-duration: 0.01s; }
   .flip { transition: none; }
 }
