@@ -233,15 +233,26 @@ function LandingCameraRig({
 
   useEffect(() => {
     if (!warping || reducedMotion) return;
-    const tween = gsap.to(camera.position, {
+    const posTween = gsap.to(camera.position, {
       x: 0,
-      y: 0.1,
-      z: -4,
+      y: 0.05,
+      z: -8.5,
       duration: 0.9,
-      ease: 'power3.in',
+      ease: 'power2.in',
     });
+    const persp = camera as THREE.PerspectiveCamera;
+    const fovTween =
+      'fov' in persp
+        ? gsap.to(persp, {
+            fov: 64,
+            duration: 0.85,
+            ease: 'power2.in',
+            onUpdate: () => persp.updateProjectionMatrix(),
+          })
+        : null;
     return () => {
-      tween.kill();
+      posTween.kill();
+      fovTween?.kill();
     };
   }, [warping, camera, reducedMotion]);
 

@@ -2,15 +2,8 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import {
-  AnimatePresence,
-  motion,
-  useMotionValueEvent,
-  useScroll,
-  useTransform,
-} from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
   ChevronRight,
@@ -23,8 +16,8 @@ import {
 } from 'lucide-react';
 import { ISLANDS } from '@/lib/data/islands';
 import { useHydrated } from '@/components/games/useHydrated';
+import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
 import { useAppStore } from '@/store/useAppStore';
-import { playCrystalChime } from '@/lib/audio/soundEffects';
 import type { IslandSlug } from '@/types';
 
 const STORY_CHAPTERS = [
@@ -38,16 +31,16 @@ const STORY_CHAPTERS = [
   {
     id: 'elements',
     numeral: '02',
-    eyebrow: 'Chapter II · The Five Panch Tatva Realms',
-    title: 'Five Living Islands Suspended Above the Cloud Sea',
+    eyebrow: 'Chapter II · Panch Tatva',
+    title: 'Five Living Islands Above the Cloud Sea',
     body: 'Prithvi roots memory, Jal nurtures empathy, Agni sharpens logic, Vayu clarifies attention, and Akash sets creativity soaring—anchored by the golden Kalpavriksha.',
   },
   {
     id: 'portal',
     numeral: '03',
     eyebrow: 'Chapter III · The Kalpavriksha Gate',
-    title: 'Crossing Into the Living 3D Universe',
-    body: 'Every game you complete lights an elemental crystal on the wish-fulfilling tree. Keep scrolling—or step through the portal below—to explore the world map.',
+    title: 'Stepping Into the Living 3D Universe',
+    body: 'Every game you complete lights an elemental crystal on the wish-fulfilling tree. Keep scrolling—or cross the gate now—to enter the interactive world.',
   },
 ] as const;
 
@@ -56,6 +49,7 @@ interface IslandPlacement {
   image: string;
   title: string;
   element: string;
+  skill: string;
   accentHex: string;
   className: string;
   delay: number;
@@ -67,45 +61,50 @@ const ISLAND_CLUSTER: IslandPlacement[] = [
     image: '/images/islands/prithvi.webp',
     title: 'Prithvi',
     element: 'Earth',
+    skill: 'Memory & Roots',
     accentHex: '#4ADE80',
     className: 'top-[10%] left-[0%] z-30 w-[25%] sm:left-[0%] sm:w-[25.5%]',
-    delay: 1.55,
+    delay: 1.45,
   },
   {
     slug: 'vayu',
     image: '/images/islands/vayu.webp',
     title: 'Vayu',
     element: 'Air',
+    skill: 'Focus & Breath',
     accentHex: '#7DD3FC',
     className: 'top-[13%] right-[1%] z-30 w-[25.5%] sm:right-[0%] sm:w-[26%]',
-    delay: 1.72,
+    delay: 1.62,
   },
   {
     slug: 'jal',
     image: '/images/islands/jal.webp',
     title: 'Jal',
     element: 'Water',
+    skill: 'Empathy & Flow',
     accentHex: '#38BDF8',
     className: 'top-[51%] left-[6%] z-20 w-[26.5%] sm:left-[5%] sm:w-[27%]',
-    delay: 1.9,
+    delay: 1.78,
   },
   {
     slug: 'agni',
     image: '/images/islands/agni.webp',
     title: 'Agni',
     element: 'Fire',
+    skill: 'Logic & Clarity',
     accentHex: '#FB923C',
     className: 'top-[56%] left-[37%] z-20 w-[28%] sm:left-[36%] sm:w-[28.5%]',
-    delay: 2.08,
+    delay: 1.94,
   },
   {
     slug: 'akash',
     image: '/images/islands/akash.webp',
     title: 'Akash',
     element: 'Space',
+    skill: 'Imagination',
     accentHex: '#C084FC',
     className: 'top-[49%] right-[2%] z-20 w-[27%] sm:right-[1%] sm:w-[27.5%]',
-    delay: 2.24,
+    delay: 2.1,
   },
 ];
 
@@ -124,98 +123,172 @@ function ElementGlyph({ slug }: { slug: IslandSlug }) {
   }
 }
 
+function clamp01(v: number) {
+  return Math.max(0, Math.min(1, v));
+}
+
+function lerpRange(a: number, b: number, t: number) {
+  return a + (b - a) * t;
+}
+
+function mapSegment(v: number, inMin: number, inMax: number) {
+  return clamp01((v - inMin) / (inMax - inMin));
+}
+
 export function StoryExperience() {
-  const router = useRouter();
+  const { navigateWithFlow, handleFlowLinkClick } = useRouteFlow();
   const hydrated = useHydrated();
   const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
-  const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const reducedMotion = hydrated ? storedReducedMotion : false;
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+  const krishnaRef = useRef<HTMLDivElement>(null);
+  const heroTextRef = useRef<HTMLDivElement>(null);
+  const narrativeDeckRef = useRef<HTMLDivElement>(null);
+  const islandsStageRef = useRef<HTMLDivElement>(null);
+  const portalVeilRef = useRef<HTMLDivElement>(null);
+
+  const smoothProgressRef = useRef(0);
   const navigatedRef = useRef(false);
 
   const [activeChapter, setActiveChapter] = useState(0);
   const [highlightedSlug, setHighlightedSlug] = useState<IslandSlug | null>(null);
-  const [enteringWorld, setEnteringWorld] = useState(false);
-
-  const { scrollYProgress } = useScroll({
-    target: containerRef,
-    offset: ['start start', 'end end'],
-  });
-
-  // Scrollytelling transforms driven directly by scrollYProgress on compositor
-  const backdropScale = useTransform(
-    scrollYProgress,
-    [0, 0.65, 1],
-    reducedMotion ? [1, 1, 1] : [1.02, 1.1, 1.24]
-  );
-  const krishnaOpacity = useTransform(scrollYProgress, [0, 0.28, 0.52], [1, 0.85, 0.25]);
-  const krishnaY = useTransform(
-    scrollYProgress,
-    [0, 0.55],
-    reducedMotion ? [0, 0] : [0, -34]
-  );
-  const heroTextOpacity = useTransform(scrollYProgress, [0, 0.2, 0.36], [1, 0.8, 0]);
-  const heroTextY = useTransform(
-    scrollYProgress,
-    [0, 0.35],
-    reducedMotion ? [0, 0] : [0, -30]
-  );
-  const storyDeckOpacity = useTransform(scrollYProgress, [0.24, 0.38, 0.9, 1], [0, 1, 1, 0.3]);
-  const storyDeckY = useTransform(
-    scrollYProgress,
-    [0.24, 0.42],
-    reducedMotion ? [0, 0] : [24, 0]
-  );
-  const islandsScale = useTransform(
-    scrollYProgress,
-    [0, 0.55, 1],
-    reducedMotion ? [1, 1, 1] : [1, 1.12, 1.38]
-  );
-  const islandsX = useTransform(
-    scrollYProgress,
-    [0, 0.65, 1],
-    reducedMotion ? ['0%', '0%', '0%'] : ['0%', '-4%', '-10%']
-  );
-  const portalVeilOpacity = useTransform(scrollYProgress, [0.78, 0.96, 1], [0, 0.55, 0.95]);
-  const progressBarScaleX = useTransform(scrollYProgress, [0, 1], [0.06, 1]);
+  const [manualSlug, setManualSlug] = useState<IslandSlug | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
-  function navigateToWorld() {
-    if (navigatedRef.current) return;
-    navigatedRef.current = true;
-    playCrystalChime(soundEnabled);
-    setEnteringWorld(true);
-    window.setTimeout(
-      () => {
-        router.push('/world');
-      },
-      reducedMotion ? 80 : 620
-    );
-  }
+  // Incursion-style rAF smoothed scroll choreography engine
+  useEffect(() => {
+    let rafId = 0;
+    let lastTime = performance.now();
+    let prevChapter = -1;
+    let prevSlug: IslandSlug | null = null;
 
-  useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    if (latest < 0.32) {
-      setActiveChapter(0);
-      setHighlightedSlug(null);
-    } else if (latest < 0.72) {
-      setActiveChapter(1);
-      // Cycle spotlight gently across the 5 elements while scrolling Chapter II
-      const band = (latest - 0.32) / 0.4;
-      const idx = Math.min(ISLANDS.length - 1, Math.floor(band * ISLANDS.length));
-      setHighlightedSlug(ISLANDS[idx]?.slug ?? null);
-    } else {
-      setActiveChapter(2);
-      setHighlightedSlug(null);
-    }
+    const tick = (now: number) => {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
 
-    if (latest >= 0.96 && !navigatedRef.current) {
-      navigateToWorld();
-    }
-  });
+      const el = containerRef.current;
+      let target = 0;
+      if (el) {
+        const maxScroll = Math.max(1, el.scrollHeight - window.innerHeight);
+        target = clamp01(window.scrollY / maxScroll);
+      }
+
+      const alpha = reducedMotion ? 1 : 1 - Math.exp(-8.5 * dt);
+      const p =
+        smoothProgressRef.current + (target - smoothProgressRef.current) * alpha;
+      smoothProgressRef.current = Math.abs(target - p) < 0.0004 ? target : p;
+
+      // 1. Update spotlight radial mask coordinates & progress bar smoothly via DOM/CSS vars
+      if (stageRef.current) {
+        const spotX = lerpRange(28, 56, mapSegment(p, 0, 0.65));
+        const spotY = lerpRange(44, 48, mapSegment(p, 0, 0.7));
+        const spotR =
+          p < 0.7
+            ? lerpRange(42, 62, mapSegment(p, 0, 0.65))
+            : lerpRange(62, 92, mapSegment(p, 0.7, 1));
+        stageRef.current.style.setProperty('--spot-x', `${spotX.toFixed(1)}%`);
+        stageRef.current.style.setProperty('--spot-y', `${spotY.toFixed(1)}%`);
+        stageRef.current.style.setProperty('--spot-r', `${spotR.toFixed(1)}%`);
+      }
+
+      if (progressBarRef.current) {
+        const sx = Math.max(0.04, p);
+        progressBarRef.current.style.transform = `scaleX(${sx})`;
+      }
+
+      // 2. Backdrop continuous zoom + subtle cosmic luminance increase
+      if (backdropRef.current && !reducedMotion) {
+        const bgScale = lerpRange(1.02, 1.24, p);
+        const bgBright = lerpRange(0.84, 1.06, mapSegment(p, 0.1, 0.85));
+        backdropRef.current.style.transform = `scale3d(${bgScale}, ${bgScale}, 1)`;
+        backdropRef.current.style.filter = `brightness(${bgBright.toFixed(3)})`;
+      }
+
+      // 3. Krishna & Title Hero smoothly lift & soften out (0% -> 34%)
+      if (krishnaRef.current) {
+        const kFade = 1 - mapSegment(p, 0.08, 0.44) * 0.78;
+        const kY = reducedMotion ? 0 : lerpRange(0, -34, mapSegment(p, 0, 0.55));
+        krishnaRef.current.style.opacity = `${kFade}`;
+        krishnaRef.current.style.transform = `translate3d(0, ${kY}px, 0)`;
+      }
+
+      if (heroTextRef.current) {
+        const hFade = 1 - mapSegment(p, 0.06, 0.3);
+        const hY = reducedMotion ? 0 : lerpRange(0, -28, mapSegment(p, 0.04, 0.34));
+        heroTextRef.current.style.opacity = `${hFade}`;
+        heroTextRef.current.style.transform = `translate3d(0, ${hY}px, 0)`;
+        heroTextRef.current.style.pointerEvents = hFade < 0.2 ? 'none' : 'auto';
+      }
+
+      // 4. Narrative Deck glides smoothly into place (24% -> 82%)
+      if (narrativeDeckRef.current) {
+        const inAlpha = mapSegment(p, 0.24, 0.36);
+        const outAlpha = 1 - mapSegment(p, 0.74, 0.84);
+        const deckOpacity = clamp01(inAlpha * outAlpha);
+        const deckY = reducedMotion ? 0 : lerpRange(24, 0, inAlpha);
+        narrativeDeckRef.current.style.opacity = `${deckOpacity}`;
+        narrativeDeckRef.current.style.transform = `translate3d(0, ${deckY}px, 0)`;
+        narrativeDeckRef.current.style.pointerEvents =
+          deckOpacity > 0.25 ? 'auto' : 'none';
+      }
+
+      // 5. Floating Island Archipelago smoothly pushes toward center stage as deck exits
+      if (islandsStageRef.current && !reducedMotion) {
+        const iScale =
+          p < 0.72
+            ? lerpRange(1.0, 1.1, mapSegment(p, 0, 0.72))
+            : lerpRange(1.1, 1.46, mapSegment(p, 0.72, 1));
+        const isDesktop = window.innerWidth >= 1024;
+        const iTx = isDesktop
+          ? p < 0.72
+            ? lerpRange(0, -1.5, mapSegment(p, 0.15, 0.72))
+            : lerpRange(-1.5, -14, mapSegment(p, 0.72, 0.98))
+          : 0;
+        islandsStageRef.current.style.transform = `translate3d(${iTx}%, 0, 0) scale(${iScale})`;
+      }
+
+      // 6. Luminous Portal Threshold expanding into /world (76% -> 100%)
+      if (portalVeilRef.current) {
+        const vAlpha = mapSegment(p, 0.78, 0.98);
+        portalVeilRef.current.style.opacity = `${vAlpha}`;
+      }
+
+      // Threshold discrete state updates only when crossing boundaries
+      const nextChapter = p < 0.3 ? 0 : p < 0.72 ? 1 : 2;
+      if (nextChapter !== prevChapter) {
+        prevChapter = nextChapter;
+        setActiveChapter(nextChapter);
+      }
+
+      let nextSlug: IslandSlug | null = null;
+      if (p >= 0.32 && p < 0.72) {
+        const band = (p - 0.32) / 0.4;
+        const idx = Math.min(ISLANDS.length - 1, Math.floor(band * ISLANDS.length));
+        nextSlug = ISLANDS[idx]?.slug ?? null;
+      }
+      if (nextSlug !== prevSlug) {
+        prevSlug = nextSlug;
+        setHighlightedSlug(nextSlug);
+      }
+
+      if (p >= 0.96 && !navigatedRef.current) {
+        navigatedRef.current = true;
+        navigateWithFlow('/world', { label: 'Entering Panchabhoomi' });
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [navigateWithFlow, reducedMotion]);
 
   function scrollToSectionFraction(fraction: number) {
     const el = containerRef.current;
@@ -227,44 +300,77 @@ export function StoryExperience() {
     });
   }
 
+  function handleEnterWorldClick() {
+    if (navigatedRef.current) return;
+    navigatedRef.current = true;
+    navigateWithFlow('/world', { label: 'Entering Panchabhoomi' });
+  }
+
   const chapter = STORY_CHAPTERS[activeChapter] ?? STORY_CHAPTERS[0];
+  const activeSlug = manualSlug ?? highlightedSlug;
+  const activeSpotlightInfo = activeSlug
+    ? ISLAND_CLUSTER.find((item) => item.slug === activeSlug)
+    : undefined;
 
   return (
     <div
       ref={containerRef}
-      className="relative h-[320vh] w-full bg-[#090B1E] text-slate-100"
+      className="relative h-[350vh] w-full bg-[#090B1E] text-slate-100"
     >
-      {/* Fixed 100dvh Scrollytelling Viewport */}
-      <div className="sticky top-0 h-dvh min-h-[600px] w-full overflow-hidden">
+      {/* Fixed 100dvh Scrollytelling Stage */}
+      <div
+        ref={stageRef}
+        className="sticky top-0 h-dvh min-h-[600px] w-full overflow-hidden"
+        style={
+          {
+            '--spot-x': '28%',
+            '--spot-y': '44%',
+            '--spot-r': '42%',
+          } as React.CSSProperties
+        }
+      >
         {/* Scroll Progress Accent Hairline */}
-        <motion.div
+        <div
+          ref={progressBarRef}
           aria-hidden="true"
-          style={{ scaleX: progressBarScaleX }}
           className="fixed top-0 right-0 left-0 z-50 h-0.5 origin-left bg-gradient-to-r from-[#D8B978] via-[#38BDF8] to-[#C084FC]"
+          style={{ transform: 'scaleX(0.04)' }}
         />
 
-        {/* Parallax Dusk Sky & Cloud Sea Backdrop */}
-        <motion.div
+        {/* Scrubbed Parallax Dusk Sky & Cloud Sea Backdrop */}
+        <div
+          ref={backdropRef}
           aria-hidden="true"
-          style={{ scale: backdropScale }}
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute inset-0 will-change-transform"
         >
           <Image
             src="/images/islands/world-backdrop.webp"
             alt=""
             fill
             priority
-            className="object-cover object-center opacity-80"
+            className="object-cover object-center opacity-85"
           />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_24%_28%,rgba(30,27,75,0.28)_0%,rgba(6,8,24,0.82)_82%)]" />
-          <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-[#08091C] via-[#171238]/65 to-transparent" />
-        </motion.div>
+          <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#08091C] via-[#171238]/65 to-transparent" />
+        </div>
 
-        {/* Bespoke Storybook Navigation Bar */}
+        {/* Dynamic Radial Spotlight Vignette (scrubbed via CSS variables) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{
+            background:
+              'radial-gradient(circle var(--spot-r) at var(--spot-x) var(--spot-y), rgba(30,27,75,0.08) 0%, rgba(7,9,26,0.52) 62%, rgba(4,6,18,0.88) 100%)',
+          }}
+        />
+
+        {/* Bespoke Connected Storybook Navigation Bar */}
         <header className="relative z-30 mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 pt-4 sm:px-8 sm:pt-5">
           <Link
             href="/"
-            className="group inline-flex items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-[#D8B978]"
+            onClick={(e) =>
+              handleFlowLinkClick(e, '/', { label: 'Returning to Cosmic Core' })
+            }
+            className="group inline-flex items-center gap-2.5 rounded-full"
           >
             <Image
               src="/images/yukti-emblem.webp"
@@ -289,6 +395,9 @@ export function StoryExperience() {
           >
             <Link
               href="/"
+              onClick={(e) =>
+                handleFlowLinkClick(e, '/', { label: 'Returning to Cosmic Core' })
+              }
               className="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
             >
               Home
@@ -298,7 +407,7 @@ export function StoryExperience() {
             </span>
             <button
               type="button"
-              onClick={() => scrollToSectionFraction(0.45)}
+              onClick={() => scrollToSectionFraction(0.46)}
               className="rounded-full px-3.5 py-1.5 text-xs font-medium text-[#EFE4C8] transition hover:bg-white/10"
             >
               The Five Elements
@@ -308,6 +417,12 @@ export function StoryExperience() {
             </span>
             <Link
               href="/shanti"
+              onClick={(e) =>
+                handleFlowLinkClick(e, '/shanti', {
+                  label: 'Entering Shanti Sthal',
+                  accentHex: '#2DD4BF',
+                })
+              }
               className="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
             >
               Shanti Sthal
@@ -317,6 +432,11 @@ export function StoryExperience() {
             </span>
             <Link
               href="/dashboard"
+              onClick={(e) =>
+                handleFlowLinkClick(e, '/dashboard', {
+                  label: 'Opening Your Journey',
+                })
+              }
               className="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
             >
               Dashboard
@@ -325,7 +445,7 @@ export function StoryExperience() {
 
           <button
             type="button"
-            onClick={navigateToWorld}
+            onClick={handleEnterWorldClick}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D8B978]/65 bg-[#090B1A]/65 px-4 py-1.5 text-xs font-semibold tracking-wide text-[#EFE4C8] shadow-[0_0_20px_rgba(216,185,120,0.22)] backdrop-blur-md transition hover:border-[#FDE68A] hover:bg-[#1C183D] hover:text-white sm:px-5"
           >
             <span>Begin Your Journey</span>
@@ -333,30 +453,30 @@ export function StoryExperience() {
           </button>
         </header>
 
-        {/* Main Story Stage: Left (Krishna + Typography / Chapters) & Right (Floating Islands) */}
+        {/* Main Story Stage: Left (Krishna + Typography / Narrative Deck) & Right (5 Islands) */}
         <div className="relative z-20 mx-auto grid h-[calc(100dvh-5.5rem)] max-w-7xl grid-cols-1 items-center gap-2 px-4 pb-24 sm:gap-4 sm:px-8 sm:pb-20 lg:grid-cols-12">
-          {/* LEFT STAGE: Krishna Silhouette + Staged Hero Title + Scroll Story Deck */}
+          {/* LEFT STAGE */}
           <div className="relative flex flex-col justify-center pt-1 sm:pt-4 lg:col-span-5 lg:pt-8">
-            {/* Beat 2 (0.75s): Krishna Silhouette playing the flute behind the headline halo */}
-            <motion.div
-              style={{ opacity: krishnaOpacity, y: krishnaY }}
-              className="pointer-events-none relative mx-auto -mb-10 w-[168px] sm:-mb-16 sm:w-[290px] lg:mx-0 lg:-mt-8 lg:-mb-20 lg:w-[340px]"
+            {/* Beat 2 (0.72s): Krishna Silhouette */}
+            <div
+              ref={krishnaRef}
+              className="pointer-events-none relative mx-auto -mb-10 w-[168px] will-change-transform sm:-mb-16 sm:w-[290px] lg:mx-0 lg:-mt-8 lg:-mb-20 lg:w-[340px]"
             >
               <motion.div
                 initial={
                   reducedMotion ? false : { opacity: 0, y: 24, scale: 0.94 }
                 }
-                animate={{ opacity: 0.92, y: 0, scale: 1 }}
+                animate={{ opacity: 0.94, y: 0, scale: 1 }}
                 transition={{
-                  duration: reducedMotion ? 0 : 1.05,
-                  delay: reducedMotion ? 0 : 0.75,
+                  duration: reducedMotion ? 0 : 1.0,
+                  delay: reducedMotion ? 0 : 0.72,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 className="relative"
               >
                 <div
                   aria-hidden="true"
-                  className="absolute inset-6 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.26)_0%,rgba(216,185,120,0.16)_45%,transparent_72%)] blur-xl"
+                  className="absolute inset-6 rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.28)_0%,rgba(216,185,120,0.16)_45%,transparent_72%)] blur-xl"
                 />
                 <Image
                   src="/images/krishna-silhouette.webp"
@@ -367,12 +487,12 @@ export function StoryExperience() {
                   className="relative h-auto w-full mix-blend-screen drop-shadow-[0_0_24px_rgba(96,165,250,0.3)]"
                 />
               </motion.div>
-            </motion.div>
+            </div>
 
-            {/* Beat 1 (0.05s -> 0.75s): "THE UNIVERSE WITHIN YOU" pops in first */}
-            <motion.div
-              style={{ opacity: heroTextOpacity, y: heroTextY }}
-              className="relative z-10 text-center lg:text-left"
+            {/* Beat 1 (0.08s): "THE UNIVERSE WITHIN YOU" Hero Headline */}
+            <div
+              ref={heroTextRef}
+              className="relative z-10 text-center will-change-transform lg:text-left"
             >
               <motion.div
                 initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.95 }}
@@ -384,7 +504,6 @@ export function StoryExperience() {
                 }}
                 className="relative inline-block"
               >
-                {/* Delicate Golden Orbital Ring framing the headline */}
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 520 190"
@@ -422,7 +541,7 @@ export function StoryExperience() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
                   duration: reducedMotion ? 0 : 0.65,
-                  delay: reducedMotion ? 0 : 0.35,
+                  delay: reducedMotion ? 0 : 0.34,
                 }}
                 className="mt-4 font-serif text-base italic text-[#EFE4C8] sm:text-xl"
               >
@@ -434,7 +553,7 @@ export function StoryExperience() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
                   duration: reducedMotion ? 0 : 0.65,
-                  delay: reducedMotion ? 0 : 0.5,
+                  delay: reducedMotion ? 0 : 0.48,
                 }}
                 className="mx-auto mt-2.5 max-w-md text-xs leading-relaxed text-slate-200/90 sm:text-sm lg:mx-0"
               >
@@ -442,19 +561,19 @@ export function StoryExperience() {
                 mindful moments.
               </motion.p>
 
-              {/* Beat 4 (2.45s): Action Buttons reveal once scene finishes forming */}
+              {/* Beat 4 (2.3s): Dual CTA */}
               <motion.div
                 initial={reducedMotion ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{
                   duration: reducedMotion ? 0 : 0.6,
-                  delay: reducedMotion ? 0 : 2.45,
+                  delay: reducedMotion ? 0 : 2.3,
                 }}
                 className="mt-6 flex flex-wrap items-center justify-center gap-3 lg:justify-start"
               >
                 <button
                   type="button"
-                  onClick={navigateToWorld}
+                  onClick={handleEnterWorldClick}
                   className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-[#F3D792] via-[#E5BE6C] to-[#C89B48] px-6 py-2.5 text-xs font-bold tracking-wide text-[#090B1A] shadow-[0_0_28px_rgba(216,185,120,0.45)] transition hover:scale-[1.03] sm:text-sm"
                 >
                   <span>Begin Your Journey</span>
@@ -466,91 +585,133 @@ export function StoryExperience() {
 
                 <button
                   type="button"
-                  onClick={navigateToWorld}
+                  onClick={handleEnterWorldClick}
                   className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#D8B978]/45 bg-[#0A0D24]/70 px-5 py-2.5 text-xs font-semibold text-[#EFE4C8] backdrop-blur-md transition hover:border-[#FDE68A]/75 hover:bg-[#1A163A] sm:text-sm"
                 >
                   <Compass className="h-4 w-4 text-[#D8B978]" aria-hidden="true" />
                   <span>Explore the World</span>
                 </button>
               </motion.div>
-            </motion.div>
+            </div>
 
-            {/* Incursion-style Narrative Chapter Overlay (appears smoothly as user scrolls) */}
-            <motion.div
-              style={{ opacity: storyDeckOpacity, y: storyDeckY }}
-              className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 mx-auto max-w-md lg:inset-x-auto lg:bottom-8 lg:left-0 ${
-                activeChapter === 0 ? 'pointer-events-none' : 'pointer-events-auto'
-              }`}
+            {/* Connected Narrative Deck with Sacred Architectural L-Brackets */}
+            <div
+              ref={narrativeDeckRef}
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 mx-auto max-w-md opacity-0 will-change-transform lg:inset-x-auto lg:bottom-8 lg:left-0 lg:max-w-[390px]"
             >
-              <AnimatePresence mode="wait">
-                {activeChapter > 0 ? (
+              <div className="yukti-hud-frame yukti-glass rounded-3xl p-5 shadow-2xl sm:p-6">
+                <span className="yukti-hud-corner yukti-hud-corner-tl" aria-hidden="true" />
+                <span className="yukti-hud-corner yukti-hud-corner-tr" aria-hidden="true" />
+                <span className="yukti-hud-corner yukti-hud-corner-bl" aria-hidden="true" />
+                <span className="yukti-hud-corner yukti-hud-corner-br" aria-hidden="true" />
+
+                <AnimatePresence mode="wait">
                   <motion.div
-                    key={chapter.id}
-                    initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                    key={activeSpotlightInfo ? activeSpotlightInfo.slug : chapter.id}
+                    initial={reducedMotion ? false : { opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={reducedMotion ? undefined : { opacity: 0, y: -10 }}
-                    transition={{ duration: 0.35 }}
-                    className="yukti-glass rounded-3xl p-5 shadow-2xl sm:p-6"
+                    exit={reducedMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.28 }}
                   >
                     <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D8B978]">
-                      {chapter.numeral} · {chapter.eyebrow}
+                      {activeSpotlightInfo
+                        ? `${activeSpotlightInfo.element} · ${activeSpotlightInfo.skill}`
+                        : `${chapter.numeral} · ${chapter.eyebrow}`}
                     </p>
                     <h2 className="mt-2 text-xl font-semibold text-white sm:text-2xl">
-                      {chapter.title}
+                      {activeSpotlightInfo
+                        ? `${activeSpotlightInfo.title} — ${activeSpotlightInfo.element} Realm`
+                        : chapter.title}
                     </h2>
                     <p className="mt-2 text-xs leading-relaxed text-slate-200 sm:text-sm">
-                      {chapter.body}
+                      {activeSpotlightInfo
+                        ? ISLANDS.find((i) => i.slug === activeSpotlightInfo.slug)
+                            ?.description ?? chapter.body
+                        : chapter.body}
                     </p>
-                    {activeChapter === 2 ? (
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
                       <button
                         type="button"
-                        onClick={navigateToWorld}
-                        className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#D8B978] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#090B1A] transition hover:bg-[#EFE4C8]"
+                        onClick={handleEnterWorldClick}
+                        className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#D8B978] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#090B1A] transition hover:bg-[#EFE4C8]"
                       >
                         Enter World Map
                         <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
-                    ) : null}
+                      {activeSpotlightInfo ? (
+                        <Link
+                          href={`/island/${activeSpotlightInfo.slug}`}
+                          onClick={(e) =>
+                            handleFlowLinkClick(
+                              e,
+                              `/island/${activeSpotlightInfo.slug}`,
+                              {
+                                label: `Approaching ${activeSpotlightInfo.title}`,
+                                accentHex: activeSpotlightInfo.accentHex,
+                              }
+                            )
+                          }
+                          className="text-xs font-semibold text-[#EFE4C8] underline-offset-4 hover:underline"
+                        >
+                          Open {activeSpotlightInfo.title} directly →
+                        </Link>
+                      ) : null}
+                    </div>
                   </motion.div>
-                ) : null}
-              </AnimatePresence>
-            </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
           </div>
 
-          {/* RIGHT STAGE: Beat 3 (1.4s -> 2.4s) Kalpavriksha & 5 Floating Islands */}
-          <motion.div
-            style={{ scale: islandsScale, x: islandsX }}
-            className="relative mx-auto h-[225px] w-full max-w-[680px] sm:h-[420px] lg:col-span-7 lg:h-[540px]"
+          {/* RIGHT STAGE: Beat 3 (1.3s -> 2.2s) Kalpavriksha + 5 Islands + 3-Layer Serpentine Energy Circuit */}
+          <div
+            ref={islandsStageRef}
+            className="relative mx-auto h-[225px] w-full max-w-[680px] will-change-transform sm:h-[420px] lg:col-span-7 lg:h-[540px]"
           >
-            {/* Luminous Golden Ley Rings connecting all 5 islands */}
+            {/* 3-Layer Serpentine SVG Ley Circuit (adapted from incursion.tech roadmap laser) */}
             <motion.svg
               aria-hidden="true"
               viewBox="0 0 600 480"
               initial={reducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 0.72 }}
-              transition={{ duration: 0.8, delay: reducedMotion ? 0 : 2.3 }}
+              animate={{ opacity: 0.88 }}
+              transition={{ duration: 0.85, delay: reducedMotion ? 0 : 2.15 }}
               className="pointer-events-none absolute inset-0 h-full w-full"
             >
-              <ellipse
-                cx="315"
-                cy="290"
-                rx="215"
-                ry="112"
+              <defs>
+                <linearGradient id="storySerpentineGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#4ADE80" />
+                  <stop offset="32%" stopColor="#38BDF8" />
+                  <stop offset="65%" stopColor="#FDE68A" />
+                  <stop offset="100%" stopColor="#C084FC" />
+                </linearGradient>
+              </defs>
+
+              {/* Layer 1: Wide cosmic glow */}
+              <path
+                d="M 85 170 C 45 270, 95 340, 155 365 C 235 398, 285 405, 315 395 C 375 375, 455 395, 515 335 C 555 290, 540 175, 485 145 C 405 100, 185 105, 85 170 Z"
+                fill="none"
+                stroke="#D8B978"
+                strokeWidth="16"
+                opacity="0.11"
+              />
+              {/* Layer 2: Dashed starlight orbit track */}
+              <path
+                d="M 85 170 C 45 270, 95 340, 155 365 C 235 398, 285 405, 315 395 C 375 375, 455 395, 515 335 C 555 290, 540 175, 485 145 C 405 100, 185 105, 85 170 Z"
                 fill="none"
                 stroke="#F3D792"
                 strokeWidth="1.2"
-                strokeDasharray="4 6"
+                strokeDasharray="6 10"
                 opacity="0.55"
               />
-              <ellipse
-                cx="315"
-                cy="285"
-                rx="165"
-                ry="85"
+              {/* Layer 3: Flowing animated gradient energy pulse */}
+              <path
+                d="M 85 170 C 45 270, 95 340, 155 365 C 235 398, 285 405, 315 395 C 375 375, 455 395, 515 335 C 555 290, 540 175, 485 145 C 405 100, 185 105, 85 170 Z"
                 fill="none"
-                stroke="#38BDF8"
-                strokeWidth="0.9"
-                opacity="0.32"
+                stroke="url(#storySerpentineGrad)"
+                strokeWidth="2.4"
+                strokeDasharray="34 86"
+                strokeLinecap="round"
+                className="yukti-laser-pulse"
               />
             </motion.svg>
 
@@ -562,7 +723,7 @@ export function StoryExperience() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{
                 duration: reducedMotion ? 0 : 0.8,
-                delay: reducedMotion ? 0 : 1.35,
+                delay: reducedMotion ? 0 : 1.3,
                 ease: [0.22, 1, 0.36, 1],
               }}
               className="absolute top-[2%] left-[25%] w-[52%] sm:top-[0%] sm:left-[26%] sm:w-[49%]"
@@ -583,9 +744,8 @@ export function StoryExperience() {
 
             {/* 5 Elemental Floating Islands emerging in staggered cadence */}
             {ISLAND_CLUSTER.map((item) => {
-              const isSpotlight = highlightedSlug === item.slug;
-              const dimmed =
-                highlightedSlug !== null && highlightedSlug !== item.slug;
+              const isSpotlight = activeSlug === item.slug;
+              const dimmed = activeSlug !== null && activeSlug !== item.slug;
 
               return (
                 <motion.div
@@ -605,16 +765,27 @@ export function StoryExperience() {
                 >
                   <motion.button
                     type="button"
-                    onClick={navigateToWorld}
+                    onClick={handleEnterWorldClick}
+                    onMouseEnter={() => setManualSlug(item.slug)}
+                    onMouseLeave={() => setManualSlug(null)}
                     aria-label={`${item.title} — ${item.element} realm`}
                     animate={{
-                      opacity: dimmed ? 0.56 : 1,
-                      y: isSpotlight ? -8 : 0,
-                      scale: isSpotlight ? 1.09 : 1,
+                      opacity: dimmed ? 0.52 : 1,
+                      y: isSpotlight ? -10 : 0,
+                      scale: isSpotlight ? 1.1 : 1,
                     }}
                     transition={{ duration: 0.32, ease: 'easeOut' }}
-                    className="group block w-full cursor-pointer"
+                    className="group relative block w-full cursor-pointer"
                   >
+                    {/* Pulsing Waypoint Halo when highlighted */}
+                    {isSpotlight ? (
+                      <span
+                        aria-hidden="true"
+                        className="yukti-waypoint-ring pointer-events-none absolute inset-4 rounded-full border-2"
+                        style={{ borderColor: item.accentHex }}
+                      />
+                    ) : null}
+
                     <Image
                       src={item.image}
                       alt={`${item.title} (${item.element}) floating island`}
@@ -640,7 +811,7 @@ export function StoryExperience() {
                 </motion.div>
               );
             })}
-          </motion.div>
+          </div>
         </div>
 
         {/* Bottom Element Dock & Scroll-to-World Cue */}
@@ -649,20 +820,20 @@ export function StoryExperience() {
           animate={{ opacity: 1, y: 0 }}
           transition={{
             duration: reducedMotion ? 0 : 0.6,
-            delay: reducedMotion ? 0 : 2.5,
+            delay: reducedMotion ? 0 : 2.35,
           }}
           className="pointer-events-none fixed inset-x-0 bottom-2.5 z-30 flex flex-col items-center gap-1.5 px-4 sm:bottom-4 sm:gap-2"
         >
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-full border border-[#D8B978]/35 bg-[#090B1A]/78 px-4 py-1.5 text-xs shadow-xl backdrop-blur-md sm:gap-5 sm:px-6 sm:py-2">
-            {ISLANDS.map((island) => {
-              const active = highlightedSlug === island.slug;
+            {ISLANDS.map((island, idx) => {
+              const active = activeSlug === island.slug;
               return (
                 <button
                   key={island.slug}
                   type="button"
                   onClick={() => {
-                    setHighlightedSlug(island.slug);
-                    scrollToSectionFraction(0.48);
+                    setManualSlug(island.slug);
+                    scrollToSectionFraction(0.34 + idx * 0.08);
                   }}
                   className={`inline-flex items-center gap-1.5 rounded-full px-1.5 py-0.5 transition ${
                     active
@@ -683,12 +854,12 @@ export function StoryExperience() {
 
           <button
             type="button"
-            onClick={() => scrollToSectionFraction(0.5)}
+            onClick={() => scrollToSectionFraction(activeChapter === 2 ? 0.98 : 0.46)}
             className="pointer-events-auto inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.24em] text-[#EFE4C8]/80 transition hover:text-white"
           >
             <span>
               {activeChapter === 2
-                ? 'Scroll to enter World Map'
+                ? 'Entering the Five Realms'
                 : 'Scroll to unfold the story & enter the world'}
             </span>
             <ChevronDown
@@ -700,19 +871,22 @@ export function StoryExperience() {
           </button>
         </motion.div>
 
-        {/* Right Edge Story Chapter Rail (incursion.tech inspired) */}
+        {/* Right Edge Story Chapter Rail */}
         <aside
           aria-label="Story chapters"
           className="fixed top-1/2 right-4 z-30 hidden -translate-y-1/2 flex-col gap-3 sm:flex"
         >
           {STORY_CHAPTERS.map((item, idx) => {
             const active = activeChapter === idx;
-            const targetFrac = idx === 0 ? 0 : idx === 1 ? 0.5 : 0.85;
+            const targetFrac = idx === 0 ? 0 : idx === 1 ? 0.48 : 0.84;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => scrollToSectionFraction(targetFrac)}
+                onClick={() => {
+                  setManualSlug(null);
+                  scrollToSectionFraction(targetFrac);
+                }}
                 aria-label={item.title}
                 title={item.title}
                 className={`h-2.5 w-2.5 rounded-full border transition ${
@@ -725,14 +899,20 @@ export function StoryExperience() {
           })}
         </aside>
 
-        {/* Luminous Portal Veil on Final Scroll / Transition */}
-        <motion.div
+        {/* Scrubbed Golden Portal Threshold Overlay before /world handoff */}
+        <div
+          ref={portalVeilRef}
           aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center opacity-0"
           style={{
-            opacity: enteringWorld ? 1 : portalVeilOpacity,
+            background:
+              'radial-gradient(circle at center, rgba(245,213,138,0.28) 0%, rgba(28,22,66,0.72) 44%, rgba(6,8,22,0.96) 78%)',
           }}
-          className="pointer-events-none fixed inset-0 z-40 bg-[radial-gradient(circle_at_center,rgba(245,213,138,0.22)_0%,rgba(9,11,26,0.96)_68%)]"
-        />
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.34em] text-[#EFE4C8] [font-family:var(--font-display),Georgia,serif] sm:text-sm">
+            Entering Panchabhoomi
+          </p>
+        </div>
       </div>
     </div>
   );
