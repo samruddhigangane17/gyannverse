@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { GAMES, ISLANDS, getGameById, getIslandBySlug } from '@/lib/data/islands';
 import { FlowLink } from '@/components/layout/FlowLink';
+import { ExploreDeeper } from '@/components/world/ExploreDeeper';
 import { IslandDiorama } from '@/components/world/IslandDiorama';
 import { IslandLaunchPanel } from '@/components/world/IslandLaunchPanel';
 import { KrishnaGuide } from '@/components/krishna/KrishnaGuide';
@@ -50,6 +51,11 @@ async function IslandContent({
             dismissible
           />
         </div>
+      </div>
+
+      {/* Deeper Island Games & Companion Practices from main */}
+      <div className="pointer-events-auto relative z-10 mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6">
+        <ExploreDeeper key={island.slug} slug={island.slug} />
       </div>
     </>
   );

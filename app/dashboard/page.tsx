@@ -15,6 +15,7 @@ import {
   Trophy,
   Wind,
 } from 'lucide-react';
+import { ImpactPanel } from '@/components/baseline/ImpactPanel';
 import { useHydrated } from '@/components/games/useHydrated';
 import {
   CrystalProgressChart,
@@ -503,6 +504,8 @@ export default function DashboardPage() {
           )}
         </section>
       </div>
+
+      <ImpactPanel />
 
       {/* Calm Footer Mantra Pill matching Reference */}
       <div className="relative z-10 flex justify-start pt-1">
