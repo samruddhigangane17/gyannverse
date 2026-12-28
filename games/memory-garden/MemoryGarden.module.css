@@ -1,92 +1,87 @@
-.scene {
-  position: relative;
-  max-width: 48rem;
-  margin: 0 auto;
-  overflow: hidden;
-  border-radius: 24px;
-  padding: 20px 12px 48px;
-  background: #111033 url('/images/firefly-meadow.webp') center / cover;
-  color: #fef9c3;
-}
-.hud { position: relative; z-index: 1; text-align: center; }
-.hud { text-shadow: 0 2px 8px #000; }
-.hud h2 { font-size: 1.9rem; font-weight: 700; }
-
-.firefly {
-  position: absolute; width: 6px; height: 6px; border-radius: 50%;
-  background: #fef08a; pointer-events: none; z-index: 2;
-  box-shadow: 0 0 10px 4px rgba(250, 204, 21, 0.7);
-  animation: wander ease-in-out infinite alternate, glow ease-in-out infinite alternate;
-}
-
-.viewport { perspective: 1100px; padding: 90px 4% 0; }
-.island {
-  position: relative;
-  max-width: 480px; margin: 0 auto;
-  padding: 11%;
-  border-radius: 28%;
-  background: radial-gradient(circle, rgba(63, 98, 18, 0.75), rgba(30, 27, 75, 0.8));
-  transform: rotateX(42deg);
-  transform-style: preserve-3d;
-  box-shadow: 0 14px 0 #1e1b4b, 0 0 45px rgba(250, 204, 21, 0.35), 0 50px 40px rgba(0, 0, 0, 0.5);
-}
-
 .board {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4%;
+  perspective: 1000px;
   transform-style: preserve-3d;
+  padding: 12px;
 }
-.tile {
-  position: relative; aspect-ratio: 1;
-  transform-style: preserve-3d;
-  cursor: pointer; border-radius: 14px;
-  transition: transform 0.2s;
-}
-.tile:hover:not(:disabled) { transform: translateZ(12px); }
-.tile:focus-visible { outline: 4px solid #fde047; }
-.tile:disabled { cursor: default; }
 
-.flip {
-  position: absolute; inset: 0;
-  transform-style: preserve-3d;
-  transform: translateZ(10px);
-  transition: transform 0.5s;
+.card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  perspective: 800px;
+  transition: transform 0.25s ease;
 }
-.revealed .flip { transform: translateZ(24px) rotateY(180deg); }
-.front, .back {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: 14px;
+
+.card:hover:not(:disabled) {
+  transform: translateY(-8px) scale(1.04);
+}
+
+.card:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.cardInner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: block;
+  transform-style: preserve-3d;
+  transition: transform 0.55s
+    cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 8px 0 #15803d,
+    0 14px 20px rgba(0, 0, 0, 0.2);
+  border-radius: 16px;
+}
+
+.revealed {
+  transform: rotateY(180deg);
+}
+
+.front,
+.back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
   backface-visibility: hidden;
-  font-size: clamp(1.4rem, 6vw, 2.6rem);
-}
-.front { background: linear-gradient(145deg, #4c1d95, #1e1b4b); box-shadow: 0 7px 0 #0f0a2e, 0 0 14px rgba(250, 204, 21, 0.45); }
-.back { background: #fde68a; transform: rotateY(180deg); }
-.matched .back { background: #312e81; box-shadow: 0 0 22px #facc15; }
-
-.bloom {
-  position: absolute; left: 0; right: 0; bottom: 45%;
-  text-align: center; pointer-events: none;
-  filter: drop-shadow(0 0 10px #fde047);
-  font-size: clamp(2rem, 9vw, 4rem); line-height: 1;
-  transform-origin: bottom;
-  animation: grow 0.9s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  font-size: clamp(1.5rem, 5vw, 2.5rem);
 }
 
-@keyframes wander { to { transform: translate(28px, -36px); } }
-@keyframes glow { from { opacity: 0.2; } to { opacity: 1; } }
-@keyframes grow {
-  from { transform: translateZ(26px) rotateX(-42deg) scale(0); }
-  to { transform: translateZ(26px) rotateX(-42deg) scale(1); }
+.front {
+  background: linear-gradient(
+    145deg,
+    #86efac,
+    #22c55e
+  );
+  color: #14532d;
 }
-@keyframes flutter {
-  25% { transform: translate(220px, -40px) rotate(12deg); }
-  50% { transform: translate(430px, 20px) rotate(-10deg); }
-  75% { transform: translate(640px, -30px) rotate(10deg); }
-  100% { transform: translate(880px, 0); }
+
+.back {
+  background: linear-gradient(
+    145deg,
+    #f0fdf4,
+    #bbf7d0
+  );
+  transform: rotateY(180deg);
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.card:disabled .cardInner {
+  box-shadow: 0 0 18px
+    rgba(74, 222, 128, 0.7);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .firefly { animation: none; }
-  .bloom { animation-duration: 0.01s; }
-  .flip { transition: none; }
+  .card,
+  .cardInner {
+    transition: none;
+  }
 }

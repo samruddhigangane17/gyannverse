@@ -1,104 +1,122 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { useHydrated } from '@/components/games/useHydrated';
+import { playRealm } from '@/components/dashboard/realmSound';
+import { ISLAND_GAMES } from '@/games/core';
+import { GAMES, ISLANDS } from '@/lib/data/islands';
 import { useAppStore } from '@/store/useAppStore';
+import s from './dashboard.module.css';
 
-const realms = [
-  { id: 'prithvi', name: 'Prithvi', element: 'Earth', symbol: 'â§', color: '#83bd79' },
-  { id: 'jal', name: 'Jal', element: 'Water', symbol: 'â‰ˆ', color: '#75c9dc' },
-  { id: 'agni', name: 'Agni', element: 'Fire', symbol: 'âœ¦', color: '#f4a66b' },
-  { id: 'vayu', name: 'Vayu', element: 'Air', symbol: 'âŒ', color: '#a7c8e8' },
-  { id: 'akash', name: 'Akash', element: 'Space', symbol: 'âœ§', color: '#b8a3ed' },
-] as const;
+const SCENERY: Record<string, string[]> = {
+  prithvi: ['🌳', '🌷', '🌿'], jal: ['🌊', '🪷', '🐟'], agni: ['🔥', '🪔', '☸️'], vayu: ['☁️', '🪶', '🎐'], akash: ['🪐', '⭐', '🌙'],
+};
 
-function formatTime(seconds: number) {
-  const value = Math.max(0, Math.floor(seconds));
-  return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
-}
-
-function titleFromId(id: string) {
-  return id.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-}
-
-function Feather() {
+function Gem({ color, earned }: { color: string; earned: boolean }) {
   return (
-    <svg className="gj-feather" viewBox="0 0 210 340" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="gj-stem" x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="#d6bb73"/><stop offset=".55" stopColor="#53b9a3"/><stop offset="1" stopColor="#a9d8bc"/>
-        </linearGradient>
-        <radialGradient id="gj-eye"><stop stopColor="#102a48"/><stop offset=".35" stopColor="#164b77"/><stop offset=".58" stopColor="#22a59c"/><stop offset=".76" stopColor="#d5b966"/><stop offset="1" stopColor="#24796e"/></radialGradient>
-      </defs>
-      <path d="M34 330 Q143 210 130 91 Q124 34 166 12" stroke="url(#gj-stem)" strokeWidth="2"/>
-      {Array.from({length:23},(_,i)=>{
-        const y=78+i*7;
-        const w=Math.sin((i+2)/26*Math.PI)*63;
-        return <g key={i} stroke="url(#gj-stem)" strokeWidth="1" opacity={.32+i*.015}><path d={`M${126-i*.5} ${y+40} Q${126-w} ${y} ${116-w} ${y-42}`}/><path d={`M${128-i*.5} ${y+40} Q${135+w} ${y-15} ${150+w} ${y-62}`}/></g>;
-      })}
-      <path d="M133 120 C65 103 66 30 140 12 C201 26 206 98 133 120Z" fill="#1c5a57" fillOpacity=".35" stroke="#bca765" strokeOpacity=".7"/>
-      <path d="M135 104 C88 94 94 42 142 30 C184 42 185 86 135 104Z" fill="url(#gj-eye)"/>
-      <ellipse cx="140" cy="67" rx="16" ry="24" transform="rotate(16 140 67)" fill="#0b2545"/>
-      <ellipse cx="142" cy="65" rx="7" ry="12" transform="rotate(16 142 65)" fill="#c4a862" fillOpacity=".8"/>
-    </svg>
+    <div className={s.gem} style={{ '--c': earned ? color : '#64748b' } as CSSProperties} role="img" aria-label={earned ? 'Crystal collected' : 'Crystal waiting'}>
+      {[0, 1, 2, 3].map((i) => <i key={i} style={{ transform: `rotateY(${i * 90}deg) translateZ(28px) rotateX(31deg)`, filter: `brightness(${1.3 - i * 0.18})` }} />)}
+      {[0, 1, 2, 3].map((i) => <b key={i} style={{ transform: `rotateY(${i * 90}deg) translateZ(28px) rotateX(-31deg)`, filter: `brightness(${0.95 - i * 0.12})` }} />)}
+    </div>
   );
 }
 
-function Lotus() {
-  return <svg viewBox="0 0 120 55" fill="none" aria-hidden="true"><g stroke="currentColor" strokeWidth="1.3"><path d="M60 48Q35 27 60 3Q85 27 60 48Z"/><path d="M60 48Q21 48 17 12Q48 13 60 48Z"/><path d="M60 48Q99 48 103 12Q72 13 60 48Z"/><path d="M59 49Q26 57 4 35Q31 28 48 40M61 49Q94 57 116 35Q89 28 72 40"/><path d="M60 48V55"/></g></svg>;
-}
-
-const css = `
-.gj{--bg:#090f20;--panel:#111b2c;--line:#d8c58c29;--gold:#e2c780;--muted:#a5b3bc;min-height:100vh;padding:32px 22px 55px;background:radial-gradient(ellipse at 86% 7%,#16434b 0%,transparent 38%),radial-gradient(ellipse at 5% 65%,#15332e 0%,transparent 42%),#090f20;color:#f3eedc;font-family:Arial,sans-serif;position:relative;overflow:hidden;}
-.gj *{box-sizing:border-box}.gj-inner{max-width:1220px;margin:auto;position:relative;z-index:1}.gj a{color:inherit;text-decoration:none}.gj-top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}.gj-brand{font-size:11px;letter-spacing:.28em;color:#e3c980}.gj-nav{display:flex;gap:10px;flex-wrap:wrap}.gj-nav a{border:1px solid #e2c78055;border-radius:24px;padding:9px 15px;font-size:12px;color:#e2c780;transition:background .2s}.gj-nav a:hover{background:#e2c78020}.gj-hero{min-height:300px;border:1px solid #e0c47d55;border-radius:26px;padding:34px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 80% 50%,#276c6570,transparent 43%),linear-gradient(120deg,#101b32 0%,#17283b 48%,#103a3a 100%);box-shadow:0 20px 55px #0005}.gj-hero:before{content:'';position:absolute;inset:12px;border:1px solid #d7bf7920;border-radius:19px;pointer-events:none}.gj-hero:after{content:'âœ§';position:absolute;right:9%;top:10%;font-size:150px;color:#e3c78008;pointer-events:none}.gj-kicker{font-size:10px;letter-spacing:.32em;color:#e2c780;text-transform:uppercase}.gj-hero h1{font-family:Georgia,serif;font-size:clamp(39px,7vw,76px);font-weight:400;line-height:1.02;margin:16px 0 10px;max-width:650px}.gj-hero h1 em{color:#e7cb82;font-weight:400}.gj-hero p{color:#c4d3cf;max-width:520px;line-height:1.7;font-size:15px}.gj-hero-content{position:relative;z-index:2}.gj-feather{position:absolute;right:5%;top:-12px;height:330px;width:210px;opacity:.72;transform:rotate(8deg);pointer-events:none}.gj-quote{font-family:Georgia,serif;font-style:italic;color:#e3ce9a;font-size:14px;margin-top:25px;max-width:510px}.gj-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}.gj-stat{border:1px solid var(--line);background:linear-gradient(145deg,#152437e8,#101a29e8);border-radius:17px;padding:20px;min-height:130px;position:relative;overflow:hidden}.gj-stat-icon{position:absolute;right:15px;top:12px;font-size:28px;color:#e1c67c;opacity:.6}.gj-stat small{display:block;color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.gj-stat strong{display:block;font-family:Georgia,serif;font-size:35px;font-weight:400;color:#f4e8bd;margin:10px 0 4px}.gj-stat p{margin:0;color:#a6b8b6;font-size:12px}.gj-panel{border:1px solid var(--line);border-radius:20px;background:linear-gradient(150deg,#142333e8,#101a28e8);padding:23px;min-width:0}.gj-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}.gj-section-head h2{font:400 25px Georgia,serif;margin:0;color:#f1e7c8}.gj-section-head p{margin:5px 0 0;font-size:12px;color:#a6b8b6}.gj-tag{font-size:10px;color:#e3c980;border:1px solid #e3c98055;padding:6px 10px;border-radius:20px;white-space:nowrap}.gj-realms{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.gj-realm{border:1px solid #d7c58d25;border-radius:15px;background:#0d1925;padding:17px 12px;text-align:center;transition:transform .2s,border-color .2s}.gj-realm:hover{transform:translateY(-4px);border-color:var(--realm)}.gj-orb{width:66px;height:66px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;font-size:36px;color:var(--realm);border:1px solid var(--realm);background:radial-gradient(circle,var(--realm) 0%,#122531 70%);box-shadow:0 0 24px #0004,inset 0 0 18px #0b1725;position:relative}.gj-orb span{filter:drop-shadow(0 2px 4px #07131a);color:#fff2c5}.gj-realm h3{font:400 20px Georgia,serif;margin:0 0 4px}.gj-realm p{font-size:11px;color:#a5b5b7;margin:0 0 12px}.gj-progress{height:5px;border-radius:5px;background:#283545;overflow:hidden}.gj-progress span{height:100%;display:block;border-radius:5px;background:var(--realm)}.gj-status{font-size:10px;margin-top:8px;color:#b8c4bc}.gj-columns{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-top:18px}.gj-chart{display:flex;align-items:flex-end;gap:12px;height:190px;padding:20px 8px 0;border-bottom:1px solid #d9c88a44;position:relative;background:repeating-linear-gradient(to top,transparent 0 46px,#d8c58c12 47px 48px);border-radius:12px}.gj-bar-wrap{flex:1;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;height:100%;min-width:0;gap:7px}.gj-bar{width:65%;max-width:52px;min-height:4px;border-radius:8px 8px 0 0;background:linear-gradient(#e5cc80,#4d9d86);box-shadow:0 0 14px #e5cc8030;transition:height .6s}.gj-bar-label{font-size:10px;color:#b8c8c3}.gj-empty{min-height:180px;display:grid;place-content:center;text-align:center;color:#a8b9b8;line-height:1.6;font-size:13px}.gj-empty strong{color:#e8d39b;font:400 21px Georgia,serif}.gj-lotus{width:82px;color:#d6bb70;margin:0 auto 12px;opacity:.75}.gj-achievement{display:flex;gap:13px;align-items:center;border-bottom:1px solid #d8c58c20;padding:12px 0}.gj-achievement:last-child{border-bottom:0}.gj-ach-icon{width:44px;height:44px;flex:0 0 44px;border-radius:50%;display:grid;place-items:center;border:1px solid #d9c17a77;color:#e4ca7d;background:#d9c17a12;font-size:20px}.gj-achievement h3{font-size:14px;margin:0 0 5px;color:#f2e9c9}.gj-achievement p{font-size:12px;color:#a8b8b8;margin:0;line-height:1.4}.gj-locked{opacity:.55}.gj-activity{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid #d8c58c20}.gj-activity:last-child{border-bottom:0}.gj-activity strong{font-size:14px;color:#eee6c9}.gj-activity p{font-size:11px;color:#a8b8b8;margin:5px 0 0}.gj-score{color:#e5cb80;font-family:Georgia,serif;font-size:20px;white-space:nowrap}.gj-foot{text-align:center;margin-top:32px;color:#a7b9b3;font:italic 14px Georgia,serif}.gj-foot svg{display:block;width:64px;color:#d9c17a;margin:0 auto 12px}.gj-skip{position:absolute;left:-9999px}.gj-skip:focus{position:fixed;left:15px;top:15px;background:#fff;color:#111;padding:12px;z-index:100}.gj :focus-visible{outline:2px solid #e4ca7d;outline-offset:4px}.gj-loading{min-height:100vh;background:#090f20;color:#e2c780;display:grid;place-items:center;font:22px Georgia,serif}.gj-note{font-size:11px;color:#a5b3bc;margin-top:12px;line-height:1.5}@media(max-width:850px){.gj-grid{grid-template-columns:repeat(2,1fr)}.gj-realms{grid-template-columns:repeat(3,1fr)}.gj-columns{grid-template-columns:1fr}.gj-feather{opacity:.4;right:-15px}}@media(max-width:500px){.gj{padding:18px 12px 40px}.gj-top{align-items:flex-start;flex-direction:column}.gj-hero{padding:27px 21px;min-height:330px}.gj-hero h1{font-size:42px}.gj-hero p{max-width:85%}.gj-feather{right:-45px;top:30px;opacity:.28}.gj-grid{gap:9px}.gj-stat{padding:15px;min-height:120px}.gj-stat strong{font-size:29px}.gj-stat-icon{font-size:22px;right:10px}.gj-panel{padding:16px}.gj-realms{grid-template-columns:repeat(2,1fr)}.gj-realm:last-child{grid-column:1/-1}.gj-section-head h2{font-size:22px}.gj-chart{gap:6px}.gj-bar-label{font-size:9px}}@media(prefers-reduced-motion:reduce){.gj *,.gj *:before,.gj *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-`;
-
 export default function DashboardPage() {
-  const [mounted, setMounted] = useState(false);
-  const crystals = useAppStore(state => state.crystals);
-  const streak = useAppStore(state => state.streakDays);
-  const sessions = useAppStore(state => state.sessions);
-  const achievements = useAppStore(state => state.achievements);
-  const awarded = useAppStore(state => state.crystalsAwardedByGame);
-  useEffect(() => { setMounted(true); }, []);
+  const hydrated = useHydrated();
+  const { sessions, achievements, crystals, streakDays, longestStreak, mindfulnessCount, mindfulnessSeconds, crystalsAwardedByGame, settings, updateSettings } = useAppStore();
+  const [turn, setTurn] = useState(0);
 
-  if (!mounted) return <main className="gj-loading">Preparing your journeyâ€¦</main>;
+  if (!hydrated) return <p>Loading your sanctuary progress…</p>;
 
-  const completedRealms = realms.filter(realm => Object.entries(awarded).some(([gameId, value]) => value && sessions.some(s => s.gameId === gameId && s.islandSlug === realm.id)));
-  const memorySessions = sessions.filter(s => s.gameId === 'memory-garden' && typeof s.accuracy === 'number');
-  const latestMemory = memorySessions.slice(0, 8).reverse();
-  const latestAccuracy = memorySessions[0]?.accuracy;
-  const unlocked = achievements.filter(a => a.unlockedAt).length;
-  const stats = [
-    { label: 'Divine crystals', value: String(crystals), detail: 'Unique rewards collected', icon: 'âœ§' },
-    { label: 'Rhythm of practice', value: `${streak} ${streak === 1 ? 'day' : 'days'}`, detail: 'Current recorded streak', icon: 'â˜¼' },
-    { label: 'Completed sessions', value: String(sessions.length), detail: 'Across your journey', icon: 'â—Ž' },
-    { label: 'Realms completed', value: `${completedRealms.length}/5`, detail: 'Panchabhoomi progress', icon: 'â–' },
-  ];
+  const active = ((turn % 5) + 5) % 5;
+  const island = ISLANDS[active];
+  const realms = ISLANDS.map((i) => ({
+    ...i,
+    count: sessions.filter((x) => x.islandSlug === i.slug).length,
+    earned: Boolean(crystalsAwardedByGame[i.gameId]),
+  }));
+  const minutes = Math.round((sessions.reduce((n, x) => n + x.durationSeconds, 0) + mindfulnessSeconds) / 60);
+  const games = [GAMES[island.gameId].title, ...ISLAND_GAMES.filter((g) => g.island === island.slug).map((g) => g.title)];
+
+  const travel = (next: number) => {
+    setTurn(next);
+    if (settings.soundEnabled) playRealm(ISLANDS[((next % 5) + 5) % 5].slug);
+  };
 
   return (
-    <main className="gj">
-      <style>{css}</style>
-      <a className="gj-skip" href="#gj-content">Skip to dashboard content</a>
-      <div className="gj-inner" id="gj-content">
-        <header className="gj-top">
-          <div className="gj-brand">âœ¦ GYANNVERSE / KRISHNA'S JOURNEY</div>
-          <nav className="gj-nav" aria-label="Journey navigation"><Link href="/world">Explore world</Link></nav>
-        </header>
-        <section className="gj-hero">
-          <Feather />
-          <div className="gj-hero-content"><div className="gj-kicker">The inner observatory Â· Panchabhoomi</div><h1>The Journey <em>Within.</em></h1><p>Discover your rhythm through mindful play, thoughtful challenges and small moments of practice across the five elements.</p><div className="gj-quote">Growth is a journey, not a race.</div></div>
-        </section>
-        <div className="gj-grid">{stats.map(stat=><article className="gj-stat" key={stat.label}><span className="gj-stat-icon" aria-hidden="true">{stat.icon}</span><small>{stat.label}</small><strong>{stat.value}</strong><p>{stat.detail}</p></article>)}</div>
-        <section className="gj-panel"><div className="gj-section-head"><div><h2>Panchabhoomi</h2><p>Five elements. Five realms. One evolving journey.</p></div><span className="gj-tag">{completedRealms.length} of 5</span></div><div className="gj-realms">{realms.map(realm=>{const done=completedRealms.some(item=>item.id===realm.id);return <Link key={realm.id} href={`/island/${realm.id}`} className="gj-realm" style={{'--realm':realm.color} as React.CSSProperties}><div className="gj-orb"><span>{realm.symbol}</span></div><h3>{realm.name}</h3><p>{realm.element}</p><div className="gj-progress" aria-hidden="true"><span style={{width:done?'100%':'0%'}}/></div><div className="gj-status">{done?'Crystal earned':'Awaiting discovery'}</div></Link>;})}</div><p className="gj-note">A realm is shown as complete when a recorded crystal reward can be linked to that realm.</p></section>
-        <div className="gj-columns">
-          <section className="gj-panel"><div className="gj-section-head"><div><h2>The Garden Remembers</h2><p>Memory Garden Â· matching accuracy</p></div><span className="gj-tag">{latestAccuracy == null ? 'No sessions' : `Latest ${Math.round(latestAccuracy)}%`}</span></div>{latestMemory.length ? <><div className="gj-chart" role="img" aria-label={`Memory Garden accuracy for ${latestMemory.length} recorded sessions: ${latestMemory.map(s=>`${Math.round(s.accuracy ?? 0)} percent`).join(', ')}`}>{latestMemory.map((session,i)=><div className="gj-bar-wrap" key={session.id}><span className="gj-bar-label">{Math.round(session.accuracy ?? 0)}%</span><div className="gj-bar" style={{height:`${Math.max(3,Math.min(100,session.accuracy ?? 0))}%`}}/><span className="gj-bar-label">{i+1}</span></div>)}</div><p className="gj-note">Showing up to eight recent sessions. Compare sessions at the same difficulty for a fairer view. Scores reflect gameplay, not intelligence or mental health.</p></> : <div className="gj-empty"><div><div className="gj-lotus"><Lotus/></div><strong>Your garden awaits.</strong><p>Complete a Memory Garden session to see your real performance here.</p><Link href="/play/memory-garden" className="gj-tag">Enter the garden</Link></div></div>}</section>
-          <section className="gj-panel"><div className="gj-section-head"><div><h2>Milestones of Growth</h2><p>Quiet achievements along the way.</p></div><span className="gj-tag">{unlocked}/{achievements.length}</span></div>{achievements.length ? achievements.map(a=><div className={`gj-achievement ${a.unlockedAt?'':'gj-locked'}`} key={a.id}><div className="gj-ach-icon" aria-hidden="true">{a.unlockedAt?'âœ¦':'â—‡'}</div><div><h3>{a.title}</h3><p>{a.description}</p></div></div>) : <div className="gj-empty"><div><div className="gj-lotus"><Lotus/></div><strong>Every journey begins somewhere.</strong><p>Your milestones will appear here.</p></div></div>}</section>
+    <div className={s.page}>
+      {Array.from({ length: 16 }, (_, n) => <span key={n} aria-hidden className={s.drifter} style={{ left: `${(n * 43) % 97}%`, top: `${(n * 29) % 95}%`, animationDelay: `${n * -0.8}s` }}>{Object.values(SCENERY)[n % 5][n % 3]}</span>)}
 
-        </div>
-        <section className="gj-panel" style={{marginTop:18}}><div className="gj-section-head"><div><h2>Footsteps of the Journey</h2><p>Your recent recorded activity.</p></div><span className="gj-tag">{sessions.length} sessions</span></div>{sessions.length ? sessions.slice(0,6).map(s=><div className="gj-activity" key={s.id}><div><strong>{titleFromId(s.gameId)}</strong><p>{s.islandSlug.toUpperCase()} Â· {s.difficulty} Â· {formatTime(s.durationSeconds)}</p></div><span className="gj-score">{typeof s.accuracy==='number'?`${Math.round(s.accuracy)}%`:'Completed'}</span></div>) : <div className="gj-empty"><div><div className="gj-lotus"><Lotus/></div><strong>No footsteps yet.</strong><p>Your first completed activity will begin your personal history.</p></div></div>}</section>
-        <footer className="gj-foot"><Lotus/>Small steps, taken with awareness, become a journey.</footer>
+      <header className={s.head}>
+        <h1>Your Journey Across the Five Realms</h1>
+        <button className={s.button} aria-pressed={settings.soundEnabled} onClick={() => { updateSettings({ soundEnabled: !settings.soundEnabled }); if (!settings.soundEnabled) playRealm(island.slug); }}>
+          {settings.soundEnabled ? '🔊 Sound on' : '🔇 Sound off'}
+        </button>
+      </header>
+
+      <div className={s.stats}>
+        {[['Crystals', `${crystals}/5`], ['Streak', streakDays], ['Best streak', longestStreak], ['Activities', sessions.length], ['Calm pauses', mindfulnessCount], ['Minutes', minutes]].map(([label, value]) => (
+          <div key={label} className={s.card}><strong>{value}</strong><span>{label}</span></div>
+        ))}
       </div>
-    </main>
+
+      <div className={s.stage}>
+        <div className={s.ring} style={{ transform: `translateZ(-320px) rotateY(${-turn * 72}deg)` }}>
+          {realms.map((r, i) => (
+            <button key={r.slug} className={s.isle} onClick={() => travel(turn + ((i - active + 7) % 5) - 2)} aria-pressed={i === active}
+              style={{ transform: `rotateY(${i * 72}deg) translateZ(320px)`, '--c': r.accentHex } as CSSProperties}>
+              <span className={s.bob} style={{ animationDelay: `${i * -0.9}s` }}>
+                <Gem color={r.accentHex} earned={r.earned} />
+                <span className={s.land}>{SCENERY[r.slug].join(' ')}</span>
+                <span>{r.name}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className={s.controls}>
+        <button className={s.button} onClick={() => travel(turn - 1)}>◀ Previous</button>
+        <button className={s.button} onClick={() => playRealm(island.slug)}>♪ Hear {island.name}</button>
+        <button className={s.button} onClick={() => travel(turn + 1)}>Next ▶</button>
+      </div>
+
+      <section className={s.panel}>
+        <h2>{island.name}: {realms[active].earned ? 'crystal collected' : 'crystal waiting'}, {realms[active].count} activities</h2>
+        <p>{games.join(' · ')}</p>
+        <Link className={s.button} href={`/island/${island.slug}`}>Visit {island.name}</Link>
+      </section>
+
+      <section className={s.panel}>
+        <h2>Kalpataru of the Five Realms</h2>
+        <p>Each branch blooms when you collect that island’s crystal, and grows with practice.</p>
+        <div className={s.treeStage}>
+          <div className={s.tree}>
+            <span className={s.trunk} />
+            {realms.map((r, i) => (
+              <span key={r.slug} className={s.branch} style={{ transform: `rotateY(${i * 72}deg) translateZ(95px) translateY(${(i % 2) * 34}px)` }}>
+                <span className={s.bloom} style={{ background: r.earned ? r.accentHex : '#475569', scale: String(0.8 + Math.min(r.count, 6) * 0.07) }}>
+                  {r.earned ? SCENERY[r.slug][1] : '🌱'}
+                </span>
+                <small>{r.name}</small>
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className={s.two}>
+        <section className={s.panel}>
+          <h2>Badges</h2>
+          {achievements.map((a) => <p key={a.id} style={{ opacity: a.unlockedAt ? 1 : 0.45 }}>{a.unlockedAt ? '🏅' : '🔒'} {a.title}</p>)}
+        </section>
+        <section className={s.panel}>
+          <h2>Recent activity</h2>
+          {sessions.length === 0 && <p>Play a game to begin your journey.</p>}
+          {sessions.slice(0, 5).map((x) => <p key={x.id}>{GAMES[x.gameId].title}: {Math.round(x.accuracy ?? 0)}%</p>)}
+        </section>
+      </div>
+    </div>
   );
 }

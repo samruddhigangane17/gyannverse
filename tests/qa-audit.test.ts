@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { PUZZLES } from '../games/logic-forge/puzzles';
+
+const BANNED_CLINICAL_TERMS = [
+  'diagnose',
+  'diagnosis',
+  'cure',
+  'brain score',
+  'treat anxiety',
+  'treat depression',
+];
+
+test('Logic Forge puzzles have valid answers in options across all difficulties', () => {
+  for (const tier of ['easy', 'medium', 'hard'] as const) {
+    assert.ok(PUZZLES[tier].length >= 5, `${tier} should have at least 5 puzzles`);
+    for (const puzzle of PUZZLES[tier]) {
+      assert.ok(
+        puzzle.options.includes(puzzle.answer),
+        `Answer "${puzzle.answer}" missing from options for "${puzzle.question}"`
+      );
+      const text = `${puzzle.question} ${puzzle.explain}`.toLowerCase();
+      for (const term of BANNED_CLINICAL_TERMS) {
+        assert.equal(text.includes(term), false, `Unexpected clinical term "${term}"`);
+      }
+    }
+  }
+});
+
+test('GameShell registers all five Panch Tatva games behind GameProps', () => {
+  const shellSource = readFileSync(
+    path.join(process.cwd(), 'components/games/GameShell.tsx'),
+    'utf8'
+  );
+  for (const id of [
+    'memory-garden',
+    'emotion-match',
+    'logic-forge',
+    'focus-finder',
+    'cosmic-shapes',
+  ]) {
+    assert.match(shellSource, new RegExp(`'${id}':`));
+  }
+});
+
+test('Dashboard avoids nested <main> and broken /shanti-sthal link', () => {
+  const dashSource = readFileSync(
+    path.join(process.cwd(), 'app/dashboard/page.tsx'),
+    'utf8'
+  );
+  assert.equal(dashSource.includes('<main'), false);
+  assert.equal(dashSource.includes('/shanti-sthal'), false);
+});
+
+test('Krishna guide, EmotionCheckIn, and Profile follow safety and opt-out rules', () => {
+  const krishnaSource = readFileSync(
+    path.join(process.cwd(), 'components/krishna/KrishnaGuide.tsx'),
+    'utf8'
+  );
+  const checkInSource = readFileSync(
+    path.join(process.cwd(), 'components/krishna/EmotionCheckIn.tsx'),
+    'utf8'
+  );
+  const profileSource = readFileSync(
+    path.join(process.cwd(), 'app/profile/page.tsx'),
+    'utf8'
+  );
+
+  assert.match(checkInSource, /Skip/);
+  assert.match(checkInSource, /not saved/i);
+  assert.match(profileSource, /resetDemoData/);
+
+  for (const source of [krishnaSource, checkInSource, profileSource]) {
+    const lower = source.toLowerCase();
+    for (const term of BANNED_CLINICAL_TERMS) {
+      assert.equal(lower.includes(term), false, `Unexpected clinical term "${term}"`);
+    }
+  }
+});
