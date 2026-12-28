@@ -2,11 +2,12 @@
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
 import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
+import { syncCosmicPad } from '@/lib/audio/soundEffects';
 import { useAppStore } from '@/store/useAppStore';
 
 const LandingUniverseScene = dynamic(
@@ -23,12 +24,19 @@ export function CinematicLanding() {
   const { navigateWithFlow } = useRouteFlow();
   const hydrated = useHydrated();
   const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
+  const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const updateSettings = useAppStore((s) => s.updateSettings);
   const reducedMotion = hydrated ? storedReducedMotion : false;
 
   const [warping, setWarping] = useState(false);
   const [motionPaused, setMotionPaused] = useState(false);
 
   const pauseAnimations = reducedMotion || motionPaused;
+
+  useEffect(() => {
+    syncCosmicPad(hydrated && soundEnabled);
+    return () => syncCosmicPad(false);
+  }, [hydrated, soundEnabled]);
 
   function handleEnterYukti() {
     if (warping) return;
@@ -169,7 +177,30 @@ export function CinematicLanding() {
         </motion.button>
       </motion.div>
 
-      {/* Quiet WCAG motion pause toggle */}
+      {/* Quiet WCAG Cosmic Audio & Motion Controls */}
+      {hydrated ? (
+        <button
+          type="button"
+          onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
+          aria-label={soundEnabled ? 'Mute cosmic ambience' : 'Enable cosmic ambience'}
+          aria-pressed={soundEnabled}
+          className={`absolute bottom-4 left-4 z-20 inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[11px] font-medium backdrop-blur-md transition ${
+            soundEnabled
+              ? 'border-[#D8B978]/65 bg-[#1B163C]/75 text-[#EFE4C8] shadow-[0_0_18px_rgba(216,185,120,0.22)]'
+              : 'border-white/15 bg-[#07091A]/55 text-slate-300/80 hover:border-[#D8B978]/50 hover:text-[#EFE4C8]'
+          }`}
+        >
+          {soundEnabled ? (
+            <Volume2 className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+          ) : (
+            <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span className="hidden sm:inline">
+            {soundEnabled ? 'Cosmic Sound On' : 'Cosmic Sound'}
+          </span>
+        </button>
+      ) : null}
+
       {!reducedMotion ? (
         <button
           type="button"

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { useState } from 'react';
 import {
   Award,
   Clock,
@@ -9,6 +10,7 @@ import {
   Flower2,
   Gamepad2,
   Gem,
+  RotateCcw,
   Sparkles,
   Trophy,
   Wind,
@@ -23,12 +25,72 @@ import { Kalpavriksha } from '@/components/rewards/Kalpavriksha';
 import Crystal from '@/components/rewards/Crystal';
 import { GAMES, ISLANDS } from '@/lib/data/islands';
 import { useAppStore } from '@/store/useAppStore';
+import type { AchievementId, SessionRecord } from '@/types';
+
+type MobileTab = 'overview' | 'realms' | 'history';
+
+function formatSessionTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Recent';
+  const day = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const time = date.toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+  return `${day}, ${time}`;
+}
+
+function getBadgeProgress(
+  id: AchievementId,
+  ctx: {
+    sessions: SessionRecord[];
+    exploredCount: number;
+    mindfulnessCount: number;
+    bestStreak: number;
+  }
+): { current: number; target: number; pct: number } {
+  let current = 0;
+  let target = 1;
+  switch (id) {
+    case 'first-game':
+      current = Math.min(1, ctx.sessions.length);
+      target = 1;
+      break;
+    case 'all-islands-explored':
+      current = Math.min(5, ctx.exploredCount);
+      target = 5;
+      break;
+    case 'shanti-pause':
+      current = Math.min(1, ctx.mindfulnessCount);
+      target = 1;
+      break;
+    case 'streak-3':
+      current = Math.min(3, ctx.bestStreak);
+      target = 3;
+      break;
+    case 'steady-practitioner':
+      current = Math.min(5, ctx.sessions.length + ctx.mindfulnessCount);
+      target = 5;
+      break;
+    case 'deep-mastery':
+      current = ctx.sessions.some((s) => s.difficulty === 'hard') ? 1 : 0;
+      target = 1;
+      break;
+  }
+  return {
+    current,
+    target,
+    pct: Math.round((current / target) * 100),
+  };
+}
 
 export default function DashboardPage() {
   const hydrated = useHydrated();
+  const [mobileTab, setMobileTab] = useState<MobileTab>('overview');
   const crystals = useAppStore((s) => s.crystals);
   const streakDays = useAppStore((s) => s.streakDays);
   const longestStreak = useAppStore((s) => s.longestStreak);
+  const exploredIslands = useAppStore((s) => s.exploredIslands);
   const sessions = useAppStore((s) => s.sessions);
   const crystalsAwardedByGame = useAppStore((s) => s.crystalsAwardedByGame);
   const mindfulnessCount = useAppStore((s) => s.mindfulnessCount);
@@ -200,8 +262,45 @@ export default function DashboardPage() {
         </div>
       </div>
 
+      {/* Mobile Compact Section Tabs (keeps 375px scroll crisp while desktop displays all sections) */}
+      <div
+        className="relative z-10 grid grid-cols-3 gap-1 rounded-full border border-white/15 bg-[#0A0D24]/85 p-1 backdrop-blur-md sm:hidden"
+        role="tablist"
+        aria-label="Dashboard sections"
+      >
+        {(
+          [
+            { id: 'overview', label: 'Overview' },
+            { id: 'realms', label: 'Realms' },
+            { id: 'history', label: 'History' },
+          ] as const
+        ).map((tab) => {
+          const active = mobileTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setMobileTab(tab.id)}
+              className={`min-h-9 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                active
+                  ? 'bg-[#D8B978] text-[#090B1A] shadow-[0_0_16px_rgba(216,185,120,0.35)]'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* Main Stage Row: Kalpavriksha Sanctuary Showcase + Skill & Island Crystal Pillars */}
-      <div className="relative z-10 grid gap-6 lg:grid-cols-[1.05fr_1.35fr]">
+      <div
+        className={`${
+          mobileTab === 'overview' ? 'grid' : 'hidden sm:grid'
+        } relative z-10 gap-6 lg:grid-cols-[1.05fr_1.35fr]`}
+      >
         <Kalpavriksha />
 
         <section className="yukti-hud-frame flex flex-col justify-between rounded-3xl border border-[#D8B978]/40 bg-[#0B0E24]/78 p-6 shadow-[0_24px_60px_rgba(3,5,20,0.68)] backdrop-blur-xl">
@@ -232,7 +331,11 @@ export default function DashboardPage() {
       </div>
 
       {/* Island-wise progress & crystal vault */}
-      <section className="relative z-10 space-y-4">
+      <section
+        className={`${
+          mobileTab === 'realms' ? 'block' : 'hidden sm:block'
+        } relative z-10 space-y-4`}
+      >
         <h2 className="text-xl font-semibold text-white">
           Elemental Realms &amp; Crystal Vault
         </h2>
@@ -267,7 +370,11 @@ export default function DashboardPage() {
       </section>
 
       {/* Badges & Recent History */}
-      <div className="relative z-10 grid gap-6 lg:grid-cols-2">
+      <div
+        className={`${
+          mobileTab === 'history' ? 'grid' : 'hidden sm:grid'
+        } relative z-10 gap-6 lg:grid-cols-2`}
+      >
         <section className="yukti-hud-frame yukti-glass space-y-4 rounded-3xl p-6">
           <span className="yukti-hud-corner yukti-hud-corner-tl" aria-hidden="true" />
           <span className="yukti-hud-corner yukti-hud-corner-tr" aria-hidden="true" />
@@ -282,27 +389,50 @@ export default function DashboardPage() {
           <ul className="grid gap-3 sm:grid-cols-2">
             {achievements.map((badge) => {
               const unlocked = Boolean(badge.unlockedAt);
+              const prog = getBadgeProgress(badge.id, {
+                sessions,
+                exploredCount: exploredIslands.length,
+                mindfulnessCount,
+                bestStreak: Math.max(longestStreak, streakDays),
+              });
               return (
                 <li
                   key={badge.id}
-                  className={`rounded-xl border p-3.5 ${
+                  className={`flex flex-col justify-between rounded-xl border p-3.5 ${
                     unlocked
                       ? 'border-[#D8B978]/50 bg-[#D8B978]/10'
-                      : 'border-white/10 bg-[#090B1A]/50 opacity-70'
+                      : 'border-white/10 bg-[#090B1A]/55'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <Award
-                      className={`h-4 w-4 ${
-                        unlocked ? 'text-[#D8B978]' : 'text-slate-500'
-                      }`}
-                      aria-hidden="true"
-                    />
-                    <span className="text-sm font-semibold text-white">
-                      {badge.title}
-                    </span>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Award
+                          className={`h-4 w-4 shrink-0 ${
+                            unlocked ? 'text-[#D8B978]' : 'text-slate-500'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className="text-sm font-semibold text-white">
+                          {badge.title}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[11px] text-[#EFE4C8]/85">
+                        {prog.current}/{prog.target}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-slate-300">{badge.description}</p>
                   </div>
-                  <p className="mt-1 text-xs text-slate-300">{badge.description}</p>
+                  <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        unlocked
+                          ? 'bg-gradient-to-r from-emerald-400 to-[#D8B978]'
+                          : 'bg-[#D8B978]/65'
+                      }`}
+                      style={{ width: `${Math.max(unlocked ? 100 : 6, prog.pct)}%` }}
+                    />
+                  </div>
                 </li>
               );
             })}
@@ -333,6 +463,7 @@ export default function DashboardPage() {
             <ul className="space-y-2.5">
               {sessions.slice(0, 6).map((session) => {
                 const game = GAMES[session.gameId];
+                const island = ISLANDS.find((i) => i.slug === session.islandSlug);
                 return (
                   <li
                     key={session.id}
@@ -343,14 +474,28 @@ export default function DashboardPage() {
                         {game?.title ?? session.gameId}
                       </p>
                       <p className="text-xs capitalize text-slate-400">
-                        {session.islandSlug} · {session.difficulty} · {session.durationSeconds}s
+                        {session.islandSlug} · {session.difficulty} · {session.durationSeconds}s ·{' '}
+                        <span className="normal-case text-slate-300">
+                          {formatSessionTimestamp(session.completedAt)}
+                        </span>
                       </p>
                     </div>
-                    <span className="rounded-full border border-emerald-400/35 bg-emerald-400/10 px-3 py-0.5 text-xs font-semibold text-emerald-200">
-                      {session.accuracy !== undefined
-                        ? `${session.accuracy}% accuracy`
-                        : `Score ${session.score}`}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full border border-emerald-400/35 bg-emerald-400/10 px-3 py-0.5 text-xs font-semibold text-emerald-200">
+                        {session.accuracy !== undefined
+                          ? `${session.accuracy}%`
+                          : `Score ${session.score}`}
+                      </span>
+                      <FlowLink
+                        href={`/play/${session.gameId}?difficulty=${session.difficulty}`}
+                        flowLabel={`Replaying ${game?.title ?? 'Challenge'}`}
+                        accentHex={island?.accentHex}
+                        className="inline-flex min-h-7 items-center gap-1 rounded-full border border-[#D8B978]/40 bg-[#D8B978]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#EFE4C8] transition hover:bg-[#D8B978]/25"
+                      >
+                        <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                        Play Again
+                      </FlowLink>
+                    </div>
                   </li>
                 );
               })}
