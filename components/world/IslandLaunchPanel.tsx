@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
+import { KrishnaMentorDrawer } from '@/components/krishna/KrishnaMentorDrawer';
 import { FlowLink } from '@/components/layout/FlowLink';
 import { useAppStore } from '@/store/useAppStore';
 import type { Difficulty, GameMeta, IslandConfig } from '@/types';
@@ -27,6 +28,7 @@ export function IslandLaunchPanel({
   const updateSettings = useAppStore((s) => s.updateSettings);
 
   const [picked, setPicked] = useState<Difficulty | null>(null);
+  const [mentorOpen, setMentorOpen] = useState(false);
   const difficulty = picked ?? (hydrated ? savedDifficulty : 'easy');
   const hasCrystal = hydrated && Boolean(crystalsAwardedByGame[game.id]);
   const runCount = hydrated
@@ -121,6 +123,13 @@ export function IslandLaunchPanel({
           Launch {game.title}
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </FlowLink>
+        <button
+          type="button"
+          onClick={() => setMentorOpen(true)}
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#D8B978]/45 bg-[#D8B978]/12 px-4 py-2.5 text-xs font-semibold text-[#EFE4C8] transition hover:bg-[#D8B978]/24"
+        >
+          Ask Krishna
+        </button>
         <FlowLink
           href="/world"
           flowLabel="Entering Panchabhoomi"
@@ -130,6 +139,12 @@ export function IslandLaunchPanel({
           World Map
         </FlowLink>
       </div>
+
+      <KrishnaMentorDrawer
+        open={mentorOpen}
+        onClose={() => setMentorOpen(false)}
+        defaultSlug={island.slug}
+      />
     </section>
   );
 }

@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 import {
   Award,
+  BookOpen,
   Clock,
   Compass,
   Flame,
@@ -24,6 +25,7 @@ import {
 import { FlowLink } from '@/components/layout/FlowLink';
 import { Kalpavriksha } from '@/components/rewards/Kalpavriksha';
 import Crystal from '@/components/rewards/Crystal';
+import { getDailyElementQuest, isDailyQuestCompleted } from '@/lib/data/dailyQuest';
 import { GAMES, ISLANDS } from '@/lib/data/islands';
 import { useAppStore } from '@/store/useAppStore';
 import type { AchievementId, SessionRecord } from '@/types';
@@ -183,6 +185,14 @@ export default function DashboardPage() {
             Explore World Map
           </FlowLink>
           <FlowLink
+            href="/codex"
+            flowLabel="Opening Lore Codex"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#D8B978]/45 bg-[#0A0D24]/75 px-4 py-2 text-xs font-semibold text-[#EFE4C8] backdrop-blur-md transition hover:border-[#D8B978] hover:bg-[#191638]"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+            Lore Codex
+          </FlowLink>
+          <FlowLink
             href="/shanti"
             flowLabel="Entering Shanti Sthal"
             accentHex="#2DD4BF"
@@ -193,6 +203,44 @@ export default function DashboardPage() {
           </FlowLink>
         </div>
       </header>
+
+      {/* Today's Elemental Quest Banner */}
+      {(() => {
+        const quest = getDailyElementQuest();
+        const done = isDailyQuestCompleted(quest, sessions);
+        return (
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8B978]/35 bg-[#0A0D24]/82 px-5 py-3.5 backdrop-blur-xl">
+            <div className="flex items-center gap-3">
+              <span
+                className="h-3 w-3 shrink-0 rounded-full"
+                style={{
+                  backgroundColor: quest.accentHex,
+                  boxShadow: `0 0 12px ${quest.accentHex}`,
+                }}
+                aria-hidden="true"
+              />
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D8B978]">
+                  Today&apos;s Elemental Quest · {quest.islandName}
+                </p>
+                <p className="text-xs text-slate-200 sm:text-sm">{quest.prompt}</p>
+              </div>
+            </div>
+            <FlowLink
+              href={`/play/${quest.gameId}`}
+              flowLabel={`Entering ${quest.gameTitle}`}
+              accentHex={quest.accentHex}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                done
+                  ? 'border border-emerald-400/50 bg-emerald-950/50 text-emerald-200'
+                  : 'bg-[#D8B978] font-bold text-[#090B1A] hover:bg-[#EFE4C8]'
+              }`}
+            >
+              {done ? 'Completed Today ✓' : `Play ${quest.gameTitle} →`}
+            </FlowLink>
+          </div>
+        );
+      })()}
 
       {/* Primary KPI Row with Floating Element Crown Icons */}
       <div className="relative z-10 grid gap-5 pt-4 sm:grid-cols-2 lg:grid-cols-5">
