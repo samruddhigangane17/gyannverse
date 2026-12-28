@@ -50,7 +50,16 @@ export function GameShell({ game }: { game: GameMeta }) {
   );
   const [showRewardModal, setShowRewardModal] = useState(false);
 
-  const difficulty = picked ?? saved;
+  const queryParam =
+    hydrated && typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('difficulty')
+      : null;
+  const queryDifficulty: Difficulty | null =
+    queryParam === 'easy' || queryParam === 'medium' || queryParam === 'hard'
+      ? queryParam
+      : null;
+
+  const difficulty = picked ?? queryDifficulty ?? saved;
   const Game = GAME_MODULES[game.id];
   const island = getIslandBySlug(game.islandSlug);
   const exit = () =>
@@ -124,58 +133,62 @@ export function GameShell({ game }: { game: GameMeta }) {
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.28 }}
-            className="space-y-6"
+            className="grid gap-5 lg:grid-cols-[1.15fr_0.95fr] lg:items-start"
           >
-            <KrishnaGuide
-              message={`Welcome to ${game.title}. Choose a calm difficulty level and begin when you are ready.`}
-            />
-            <EmotionCheckIn />
-            <section className="yukti-hud-frame yukti-glass space-y-5 rounded-3xl p-6 sm:p-7">
-              <span className="yukti-hud-corner yukti-hud-corner-tl" aria-hidden="true" />
-              <span className="yukti-hud-corner yukti-hud-corner-tr" aria-hidden="true" />
-              <span className="yukti-hud-corner yukti-hud-corner-bl" aria-hidden="true" />
-              <span className="yukti-hud-corner yukti-hud-corner-br" aria-hidden="true" />
+            <div className="space-y-5">
+              <section className="yukti-hud-frame yukti-glass space-y-5 rounded-3xl p-6 sm:p-7">
+                <span className="yukti-hud-corner yukti-hud-corner-tl" aria-hidden="true" />
+                <span className="yukti-hud-corner yukti-hud-corner-tr" aria-hidden="true" />
+                <span className="yukti-hud-corner yukti-hud-corner-bl" aria-hidden="true" />
+                <span className="yukti-hud-corner yukti-hud-corner-br" aria-hidden="true" />
 
-              <div className="space-y-2.5">
-                <p className="text-xs font-semibold uppercase tracking-widest text-slate-300">
-                  Choose Challenge Difficulty
-                </p>
-                <div
-                  className="inline-flex flex-wrap gap-2"
-                  role="radiogroup"
-                  aria-label="Difficulty"
-                >
-                  {DIFFICULTIES.map((tier) => {
-                    const selected = difficulty === tier.value;
-                    return (
-                      <button
-                        key={tier.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        onClick={() => setPicked(tier.value)}
-                        className={`min-h-10 rounded-full border px-5 py-1.5 text-xs font-semibold transition ${
-                          selected
-                            ? 'border-[#D8B978] bg-[#D8B978]/20 text-[#EFE4C8] shadow-[0_0_16px_rgba(216,185,120,0.25)]'
-                            : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
-                        }`}
-                      >
-                        {tier.label}
-                      </button>
-                    );
-                  })}
+                <div className="space-y-2.5">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-slate-300">
+                    Choose Challenge Difficulty
+                  </p>
+                  <div
+                    className="inline-flex flex-wrap gap-2"
+                    role="radiogroup"
+                    aria-label="Difficulty"
+                  >
+                    {DIFFICULTIES.map((tier) => {
+                      const selected = difficulty === tier.value;
+                      return (
+                        <button
+                          key={tier.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => setPicked(tier.value)}
+                          className={`min-h-10 rounded-full border px-5 py-1.5 text-xs font-semibold transition ${
+                            selected
+                              ? 'border-[#D8B978] bg-[#D8B978]/20 text-[#EFE4C8] shadow-[0_0_16px_rgba(216,185,120,0.25)]'
+                              : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                          }`}
+                        >
+                          {tier.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D8B978] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[#090B1A] shadow-[0_0_24px_rgba(216,185,120,0.3)] transition hover:bg-[#EFE4C8]"
-                onClick={() => setPhase('playing')}
-              >
-                <Gamepad2 className="h-4 w-4" aria-hidden="true" />
-                Start {game.title}
-              </button>
-            </section>
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D8B978] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[#090B1A] shadow-[0_0_24px_rgba(216,185,120,0.3)] transition hover:bg-[#EFE4C8]"
+                  onClick={() => setPhase('playing')}
+                >
+                  <Gamepad2 className="h-4 w-4" aria-hidden="true" />
+                  Start {game.title}
+                </button>
+              </section>
+
+              <KrishnaGuide
+                message={`Welcome to ${game.title}. Choose a calm difficulty level and begin when you are ready.`}
+              />
+            </div>
+
+            <EmotionCheckIn />
           </motion.div>
         ) : phase === 'playing' ? (
           <motion.div

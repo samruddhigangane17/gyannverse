@@ -10,8 +10,11 @@ import {
   Compass,
   Droplets,
   Flame,
+  Gem,
   Leaf,
   Sparkles,
+  Volume2,
+  VolumeX,
   Wind,
 } from 'lucide-react';
 import { ISLANDS } from '@/lib/data/islands';
@@ -138,7 +141,11 @@ function mapSegment(v: number, inMin: number, inMax: number) {
 export function StoryExperience() {
   const { navigateWithFlow, handleFlowLinkClick } = useRouteFlow();
   const hydrated = useHydrated();
+  const crystals = useAppStore((s) => s.crystals);
+  const streakDays = useAppStore((s) => s.streakDays);
+  const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
+  const updateSettings = useAppStore((s) => s.updateSettings);
   const reducedMotion = hydrated ? storedReducedMotion : false;
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -441,16 +448,71 @@ export function StoryExperience() {
             >
               Dashboard
             </Link>
+            <span className="text-slate-600" aria-hidden="true">
+              |
+            </span>
+            <Link
+              href="/profile"
+              onClick={(e) =>
+                handleFlowLinkClick(e, '/profile', {
+                  label: 'Sanctuary Settings',
+                })
+              }
+              className="rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
+            >
+              Profile
+            </Link>
           </nav>
 
-          <button
-            type="button"
-            onClick={handleEnterWorldClick}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D8B978]/65 bg-[#090B1A]/65 px-4 py-1.5 text-xs font-semibold tracking-wide text-[#EFE4C8] shadow-[0_0_20px_rgba(216,185,120,0.22)] backdrop-blur-md transition hover:border-[#FDE68A] hover:bg-[#1C183D] hover:text-white sm:px-5"
-          >
-            <span>Begin Your Journey</span>
-            <ChevronRight className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
-          </button>
+          <div className="flex items-center gap-2">
+            {hydrated ? (
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/dashboard"
+                  onClick={(e) =>
+                    handleFlowLinkClick(e, '/dashboard', {
+                      label: 'Opening Your Journey',
+                    })
+                  }
+                  aria-label={`${crystals} crystals collected`}
+                  className="hidden items-center gap-1 rounded-full border border-sky-400/30 bg-[#090B1A]/70 px-2.5 py-1.5 text-xs font-semibold text-sky-200 backdrop-blur sm:inline-flex"
+                >
+                  <Gem className="h-3.5 w-3.5 text-sky-300" aria-hidden="true" />
+                  {crystals}
+                </Link>
+                <span
+                  aria-label={`${streakDays} day streak`}
+                  className="hidden items-center gap-1 rounded-full border border-amber-400/30 bg-[#090B1A]/70 px-2.5 py-1.5 text-xs font-semibold text-amber-200 backdrop-blur md:inline-flex"
+                >
+                  <Flame className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                  {streakDays}d
+                </span>
+                <button
+                  type="button"
+                  onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
+                  aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+                  aria-pressed={soundEnabled}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-[#090B1A]/70 text-slate-300 backdrop-blur transition hover:bg-white/10 hover:text-white"
+                >
+                  {soundEnabled ? (
+                    <Volume2 className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={handleEnterWorldClick}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D8B978]/65 bg-[#090B1A]/75 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-[#EFE4C8] shadow-[0_0_20px_rgba(216,185,120,0.22)] backdrop-blur-md transition hover:border-[#FDE68A] hover:bg-[#1C183D] hover:text-white sm:min-h-10 sm:px-5"
+            >
+              <span className="sm:hidden">Skip to World</span>
+              <span className="hidden sm:inline">Skip Intro → World Map</span>
+              <ChevronRight className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
         {/* Main Story Stage: Left (Krishna + Typography / Narrative Deck) & Right (5 Islands) */}

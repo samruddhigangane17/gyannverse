@@ -189,7 +189,7 @@ export function WorldExplorer() {
           </span>
         </button>
 
-        {/* Lightweight Hover Whisper Pill in overview */}
+        {/* Return CTA when an island is selected */}
         <AnimatePresence mode="wait">
           {selectedTarget ? (
             <motion.button
@@ -205,41 +205,78 @@ export function WorldExplorer() {
                 Esc
               </span>
             </motion.button>
-          ) : hoveredIsland && hoveredGame ? (
-            <motion.div
-              key={`whisper-${hoveredIsland.slug}`}
-              aria-live="polite"
-              {...motionProps}
-              className="yukti-glass hidden items-center gap-2.5 rounded-full px-4 py-2 text-xs sm:inline-flex"
-            >
-              <span
-                className="h-2.5 w-2.5 rounded-full"
-                style={{ backgroundColor: hoveredIsland.accentHex }}
-                aria-hidden="true"
-              />
-              <span className="font-semibold text-white">
-                {hoveredIsland.name} ({hoveredIsland.elementLabel})
-              </span>
-              <span className="text-slate-400">·</span>
-              <span className="text-[#EFE4C8]">{hoveredGame.title}</span>
-              <span className="text-slate-400">· Click to explore</span>
-            </motion.div>
-          ) : hoveredTarget === 'kalpavriksha' ? (
-            <motion.div
-              key="whisper-kalpa"
-              aria-live="polite"
-              {...motionProps}
-              className="yukti-glass hidden items-center gap-2 rounded-full px-4 py-2 text-xs sm:inline-flex"
-            >
-              <TreePine className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
-              <span className="font-semibold text-white">
-                Kalpavriksha · {kalpaStage.label}
-              </span>
-              <span className="text-slate-400">· Click to view growth</span>
-            </motion.div>
           ) : null}
         </AnimatePresence>
       </div>
+
+      {/* Floating Hover Preview Card (surfaces when hovering either 3D islands or bottom dock pills) */}
+      <AnimatePresence mode="wait">
+        {!selectedTarget && hoveredIsland && hoveredGame ? (
+          <motion.div
+            key={`hover-card-${hoveredIsland.slug}`}
+            initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            aria-live="polite"
+            className="pointer-events-none fixed inset-x-0 bottom-20 z-20 mx-auto flex max-w-md justify-center px-4 sm:bottom-24"
+          >
+            <div className="yukti-hud-frame w-full rounded-2xl border border-[#D8B978]/45 bg-[#080A1E]/90 p-4 shadow-[0_18px_46px_rgba(3,5,20,0.82)] backdrop-blur-xl">
+              <div className="flex items-center justify-between gap-2">
+                <span
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold text-[#090B1A]"
+                  style={{ backgroundColor: hoveredIsland.accentHex }}
+                >
+                  {hoveredIsland.elementLabel} · {hoveredIsland.skillDomain}
+                </span>
+                <span className="text-[11px] font-medium text-[#EFE4C8]">
+                  {hydrated && crystalsAwardedByGame[hoveredGame.id]
+                    ? 'Crystal Awakened ✦'
+                    : 'Crystal Waiting'}
+                </span>
+              </div>
+              <p className="mt-2 text-base font-semibold text-white">
+                {hoveredIsland.name} — {hoveredGame.title}
+              </p>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-300">
+                {hoveredIsland.description}
+              </p>
+              <p className="mt-2 text-[11px] font-semibold text-[#D8B978]">
+                Click island or pill to zoom in &amp; enter realm →
+              </p>
+            </div>
+          </motion.div>
+        ) : !selectedTarget && hoveredTarget === 'kalpavriksha' ? (
+          <motion.div
+            key="hover-card-kalpa"
+            initial={reducedMotion ? false : { opacity: 0, y: 10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reducedMotion ? undefined : { opacity: 0, y: 8, scale: 0.98 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            aria-live="polite"
+            className="pointer-events-none fixed inset-x-0 bottom-20 z-20 mx-auto flex max-w-md justify-center px-4 sm:bottom-24"
+          >
+            <div className="yukti-hud-frame w-full rounded-2xl border border-[#D8B978]/45 bg-[#080A1E]/90 p-4 shadow-[0_18px_46px_rgba(3,5,20,0.82)] backdrop-blur-xl">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#D8B978] px-2.5 py-0.5 text-[11px] font-semibold text-[#090B1A]">
+                  <TreePine className="h-3 w-3" aria-hidden="true" />
+                  Heart of Yukti
+                </span>
+                <span className="text-[11px] font-medium text-[#EFE4C8]">
+                  Stage {kalpaStage.stage}/5 · {hydrated ? crystals : 0}/5 Crystals
+                </span>
+              </div>
+              <p className="mt-2 text-base font-semibold text-white">
+                Kalpavriksha — {kalpaStage.label}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                Your wish-fulfilling cosmic tree grows brighter with every elemental
+                crystal and Shanti Sthal session ({kalpaStage.progressPct}% awakened).
+              </p>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
 
       {/* Selected Island / Kalpavriksha Inspector Panel */}
       <AnimatePresence mode="wait">
@@ -429,6 +466,8 @@ export function WorldExplorer() {
                 }
                 onMouseEnter={() => handleHoverTarget(island.slug)}
                 onMouseLeave={() => handleHoverTarget(null)}
+                onFocus={() => handleHoverTarget(island.slug)}
+                onBlur={() => handleHoverTarget(null)}
                 aria-pressed={isSelected}
                 className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition sm:min-h-9 sm:text-xs ${
                   isSelected
@@ -463,6 +502,8 @@ export function WorldExplorer() {
             }
             onMouseEnter={() => handleHoverTarget('kalpavriksha')}
             onMouseLeave={() => handleHoverTarget(null)}
+            onFocus={() => handleHoverTarget('kalpavriksha')}
+            onBlur={() => handleHoverTarget(null)}
             aria-pressed={selectedTarget === 'kalpavriksha'}
             className={`inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition sm:min-h-9 sm:text-xs ${
               selectedTarget === 'kalpavriksha'
