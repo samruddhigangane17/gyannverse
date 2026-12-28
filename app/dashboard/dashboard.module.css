@@ -1,0 +1,31 @@
+.page { position: relative; overflow: hidden; border-radius: 28px; padding: 20px; color: #fff4dc; background: radial-gradient(circle at 50% 0, #4a3a9d, #171247 45%, #07061a); }
+.page h1 { font-size: 1.7rem; color: #f2c879; } .page h2 { font-size: 1.2rem; color: #f2c879; margin-bottom: 8px; }
+.drifter { position: absolute; opacity: 0.4; font-size: 1.4rem; pointer-events: none; animation: bob 4s ease-in-out infinite alternate; }
+.head, .controls { position: relative; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; }
+.button { display: inline-block; padding: 9px 18px; border-radius: 999px; border: 1px solid #f2c87980; background: #2a1f6b; box-shadow: 0 5px 0 #120c3a; }
+.button:active { translate: 0 4px; box-shadow: 0 1px 0 #120c3a; }
+.page button:focus-visible { outline: 3px solid #5eead4; }
+.stats { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 12px; margin: 18px 0; perspective: 800px; }
+.card, .panel { background: #1b1650d9; border: 1px solid #f2c87940; border-radius: 20px; box-shadow: 0 10px 0 #0b0828, 0 20px 30px #0007; }
+.card { text-align: center; padding: 12px; transform: rotateX(12deg); transition: transform 0.2s; }
+.card:hover { transform: rotateX(0) translateY(-6px); }
+.card strong { display: block; font-size: 1.7rem; color: #f2c879; } .card span { font-size: 0.8rem; }
+.panel { position: relative; padding: 18px; margin-top: 20px; }
+.stage { position: relative; height: 290px; perspective: 1100px; overflow: hidden; }
+.ring { position: absolute; left: 50%; top: 24px; width: 0; transform-style: preserve-3d; transition: transform 1s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.isle { position: absolute; left: -85px; width: 170px; transform-style: preserve-3d; }
+.bob { display: flex; flex-direction: column; align-items: center; gap: 10px; transform-style: preserve-3d; animation: bob 3s ease-in-out infinite alternate; }
+.land { width: 170px; padding: 18px 0 28px; border-radius: 50% 50% 46% 46%; font-size: 1.6rem; background: linear-gradient(var(--c) 0 45%, #6b3f22 46%, #2b170d); clip-path: polygon(0 20%, 15% 0, 85% 0, 100% 20%, 80% 70%, 52% 100%, 30% 72%); }
+.gem { position: relative; width: 56px; height: 100px; transform-style: preserve-3d; animation: spin 7s linear infinite; }
+.gem i, .gem b { position: absolute; left: 0; width: 56px; height: 54px; background: linear-gradient(135deg, #fff, var(--c) 45%); }
+.gem i { top: -4px; transform-origin: bottom; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.gem b { top: 50px; transform-origin: top; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.treeStage { height: 270px; perspective: 900px; }
+.tree { position: relative; left: 50%; top: 30px; width: 0; transform-style: preserve-3d; animation: spin 24s linear infinite; }
+.trunk { position: absolute; left: -14px; top: 40px; width: 28px; height: 170px; border-radius: 12px; background: linear-gradient(90deg, #4a2a14, #b7793f, #4a2a14); }
+.branch { position: absolute; left: -40px; width: 80px; text-align: center; }
+.bloom { display: grid; place-items: center; width: 80px; height: 80px; border-radius: 50%; font-size: 2rem; box-shadow: inset -12px -14px 20px #0007, 0 0 24px #fff5; }
+.two { display: grid; gap: 0 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+@keyframes spin { to { rotate: y 360deg; } }
+@keyframes bob { from { translate: 0 -7px; } to { translate: 0 9px; } }
+@media (prefers-reduced-motion: reduce) { .drifter, .bob, .gem, .tree { animation: none; } .ring { transition: none; } }
