@@ -4,7 +4,6 @@ import { Suspense } from 'react';
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import { GAMES, ISLANDS, getGameById, getIslandBySlug } from '@/lib/data/islands';
 import { IslandDiorama } from '@/components/world/IslandDiorama';
-import { ISLAND_GAMES } from '@/games/core';
 import { KrishnaGuide } from '@/components/krishna/KrishnaGuide';
 
 export function generateStaticParams() {
@@ -83,19 +82,6 @@ async function IslandContent({
           </div>
         </section>
       </div>
-
-      {ISLAND_GAMES.some((g) => g.island === island.slug) && (
-        <section className="yukti-glass rounded-3xl p-6">
-          <h2 className="mb-3 text-xl font-semibold text-white">Explore deeper</h2>
-          <div className="flex flex-wrap gap-3">
-            {ISLAND_GAMES.filter((g) => g.island === island.slug).map((g) => (
-              <Link key={g.id} href={`/island/${island.slug}/${g.id}`} className="rounded-full border border-[#D8B978] px-5 py-2.5 text-sm text-white hover:bg-white/10">
-                {g.title}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
 
       <KrishnaGuide
         message={`Welcome to ${island.name}. Take a moment to enjoy the ${island.elementLabel.toLowerCase()} sanctuary, and enter ${game.title} whenever you feel ready.`}
