@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Float, Sparkles, Stars } from '@react-three/drei';
+import { Sparkles, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 
 function createSoftMistTexture(): THREE.CanvasTexture {
@@ -108,30 +108,6 @@ export function CosmicBackdrop({
           color="#FDE68A"
         />
       )}
-
-      {/* Subtle 3D floating rock islets in mid-distance for parallax depth */}
-      {duskMode ? (
-        <group>
-          <Float speed={reducedMotion ? 0 : 0.7} floatIntensity={0.18} rotationIntensity={0}>
-            <mesh position={[-3.3, 2.2, -9.5]}>
-              <coneGeometry args={[0.24, 0.55, 6]} />
-              <meshStandardMaterial color="#4a3d6b" roughness={0.95} />
-            </mesh>
-          </Float>
-          <Float speed={reducedMotion ? 0 : 0.8} floatIntensity={0.2} rotationIntensity={0}>
-            <mesh position={[8.6, 1.8, -11]}>
-              <coneGeometry args={[0.34, 0.75, 6]} />
-              <meshStandardMaterial color="#3c335c" roughness={0.95} />
-            </mesh>
-          </Float>
-          <Float speed={reducedMotion ? 0 : 0.65} floatIntensity={0.15} rotationIntensity={0}>
-            <mesh position={[3.6, -2.5, -7.5]}>
-              <coneGeometry args={[0.2, 0.45, 5]} />
-              <meshStandardMaterial color="#4c3e6e" roughness={0.95} />
-            </mesh>
-          </Float>
-        </group>
-      ) : null}
 
       {/* Gentle foreground drifting mist wisps tying islands into the cloud sea */}
       {duskMode && mistTex ? (
