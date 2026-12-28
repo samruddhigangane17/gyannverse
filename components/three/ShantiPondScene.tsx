@@ -17,42 +17,41 @@ const RIPPLE_FRAGMENT = /* glsl */ `
   uniform float uTime;
   uniform float uRippleAge;
   uniform float uBreathScale;
+  uniform float uPondTight;
   varying vec2 vUv;
 
   void main() {
     vec2 centered = (vUv - 0.5) * 2.0;
     float dist = length(centered);
 
-    // Elliptical pond fade so ripples vanish smoothly before stone rim
-    float pondMask = smoothstep(1.0, 0.42, dist);
-    if (pondMask <= 0.001) {
+    float mask = mix(
+      smoothstep(1.0, 0.35, dist) * smoothstep(1.0, 0.25, abs(centered.y)),
+      smoothstep(1.0, 0.42, dist),
+      uPondTight
+    );
+    if (mask <= 0.001) {
       discard;
     }
 
-    // Gentle ambient water shimmer waves around the central lotus
-    float wave1 = sin(dist * 26.0 - uTime * 1.45) * 0.5 + 0.5;
-    float wave2 = sin(dist * 42.0 - uTime * 2.1 + 1.4) * 0.5 + 0.5;
-    float ambientRings = pow(wave1, 4.0) * 0.24 + pow(wave2, 6.0) * 0.14;
+    float wave1 = sin(dist * 25.0 - uTime * 1.4) * 0.5 + 0.5;
+    float wave2 = sin(dist * 40.0 - uTime * 2.0 + 1.4) * 0.5 + 0.5;
+    float ambientShimmer = pow(wave1, 4.0) * (0.16 + 0.08 * uPondTight) + pow(wave2, 6.0) * 0.12;
 
-    // Interactive expanding ripple rings triggered by user tap / click
     float rDist = abs(dist - uRippleAge * 1.05);
     float ringMain = exp(-pow(rDist * 18.0, 2.0)) * (1.0 - smoothstep(0.65, 1.0, uRippleAge));
+    float ringEcho = exp(-pow(abs(dist - max(0.0, uRippleAge - 0.14) * 1.05) * 22.0, 2.0)) * (1.0 - smoothstep(0.55, 0.98, uRippleAge)) * 0.6;
 
-    float rDist2 = abs(dist - max(0.0, uRippleAge - 0.14) * 1.05);
-    float ringEcho = exp(-pow(rDist2 * 22.0, 2.0)) * (1.0 - smoothstep(0.55, 0.98, uRippleAge)) * 0.65;
+    float lotusHalo = exp(-dist * dist * 16.0) * (0.16 + 0.24 * uBreathScale * uPondTight);
 
-    // Soft pink-gold lotus reflection pool directly beneath the lotus
-    float centerGlow = exp(-dist * dist * 16.0) * (0.28 + 0.16 * uBreathScale);
-
-    vec3 moonSilver = vec3(0.74, 0.88, 1.0);
-    vec3 lotusPink = vec3(0.98, 0.68, 0.84);
+    vec3 moonSilver = vec3(0.76, 0.88, 1.0);
+    vec3 lotusPink = vec3(0.98, 0.7, 0.85);
     vec3 goldWarm = vec3(0.99, 0.88, 0.62);
 
-    vec3 col = moonSilver * (ambientRings + ringEcho * 0.85);
-    col += mix(moonSilver, goldWarm, 0.45) * ringMain * 1.3;
-    col += mix(lotusPink, goldWarm, 0.35) * centerGlow;
+    vec3 col = moonSilver * (ambientShimmer + ringEcho * 0.8);
+    col += mix(moonSilver, goldWarm, 0.45) * ringMain * 1.25;
+    col += mix(lotusPink, goldWarm, 0.35) * lotusHalo;
 
-    float alpha = clamp((ambientRings * 0.6 + ringMain * 0.9 + ringEcho * 0.5 + centerGlow) * pondMask, 0.0, 0.88);
+    float alpha = clamp((ambientShimmer * 0.58 + ringMain * 0.9 + ringEcho * 0.5 + lotusHalo) * mask, 0.0, 0.88);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -77,11 +76,13 @@ function createSoftGlowTexture(innerHex: string, midHex: string): THREE.CanvasTe
 }
 
 function SanctuaryContent({
+  sceneMode,
   breathPhase,
   rippleKey,
   reducedMotion,
   onPondClick,
 }: {
+  sceneMode: 'krishna' | 'pond';
   breathPhase: 'inhale' | 'hold' | 'exhale';
   rippleKey: number;
   reducedMotion: boolean;
@@ -92,7 +93,8 @@ function SanctuaryContent({
   const worldGroupRef = useRef<THREE.Group>(null);
   const lotusGroupRef = useRef<THREE.Group>(null);
   const lotusGlowRef = useRef<THREE.SpriteMaterial>(null);
-  const rippleMatRef = useRef<THREE.ShaderMaterial>(null);
+  const krishnaRippleMatRef = useRef<THREE.ShaderMaterial>(null);
+  const pondRippleMatRef = useRef<THREE.ShaderMaterial>(null);
   const mistRefs = useRef<(THREE.Sprite | null)[]>([]);
 
   const lastKeyRef = useRef(rippleKey);
@@ -100,9 +102,14 @@ function SanctuaryContent({
 
   const textures = useMemo(() => {
     const loader = new THREE.TextureLoader();
-    const bgTex = loader.load('/images/shanti/shanti-backdrop.webp');
-    bgTex.colorSpace = THREE.SRGBColorSpace;
-    bgTex.anisotropy = 4;
+
+    const krishnaTex = loader.load('/images/shanti/shanti-krishna-backdrop.webp');
+    krishnaTex.colorSpace = THREE.SRGBColorSpace;
+    krishnaTex.anisotropy = 4;
+
+    const pondTex = loader.load('/images/shanti/shanti-backdrop.webp');
+    pondTex.colorSpace = THREE.SRGBColorSpace;
+    pondTex.anisotropy = 4;
 
     const lotusTex = loader.load('/images/shanti/lotus-center.webp');
     lotusTex.colorSpace = THREE.SRGBColorSpace;
@@ -117,21 +124,33 @@ function SanctuaryContent({
       'rgba(129, 140, 248, 0.08)'
     );
 
-    return { bgTex, lotusTex, auraTex, mistTex };
+    return { krishnaTex, pondTex, lotusTex, auraTex, mistTex };
   }, []);
 
-  const initialUniforms = useMemo(
+  const krishnaUniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uRippleAge: { value: 0.35 },
+      uBreathScale: { value: 0.8 },
+      uPondTight: { value: 0 },
+    }),
+    []
+  );
+
+  const pondUniforms = useMemo(
     () => ({
       uTime: { value: 0 },
       uRippleAge: { value: 0.35 },
       uBreathScale: { value: 1 },
+      uPondTight: { value: 1 },
     }),
     []
   );
 
   useEffect(() => {
     return () => {
-      textures.bgTex.dispose();
+      textures.krishnaTex.dispose();
+      textures.pondTex.dispose();
       textures.lotusTex.dispose();
       textures.auraTex.dispose();
       textures.mistTex.dispose();
@@ -141,12 +160,13 @@ function SanctuaryContent({
   const targetBreath =
     breathPhase === 'inhale' ? 1.2 : breathPhase === 'hold' ? 1.24 : 0.94;
 
-  // Responsive 16:9 cover scaling at plane depth (camera z=10 -> backdrop z=-2 gives 1.2x frustum)
   const isNarrow = viewport.width < viewport.height;
   const depthFactor = 1.22;
   const coverScale =
     Math.max(viewport.width / 16, viewport.height / 9) * depthFactor;
-  const baseOffsetX = isNarrow ? coverScale * 2.95 : 0;
+  const baseOffsetX = isNarrow
+    ? coverScale * (sceneMode === 'pond' ? 2.95 : 2.05)
+    : 0;
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -162,7 +182,7 @@ function SanctuaryContent({
       rippleAgeRef.current = 0.45;
     }
 
-    // Breathing lotus scale & soft radiance
+    // Animate breathing lotus in pond stage
     const lotus = lotusGroupRef.current;
     let currentLotusScale = 1;
     if (lotus) {
@@ -174,10 +194,6 @@ function SanctuaryContent({
         1 - Math.exp(-rate * dt)
       );
       lotus.scale.setScalar(currentLotusScale);
-      if (!reducedMotion && rippleMatRef.current) {
-        lotus.position.y =
-          -0.68 + Math.sin(rippleMatRef.current.uniforms.uTime.value * 1.1) * 0.025;
-      }
     }
 
     if (lotusGlowRef.current) {
@@ -190,18 +206,18 @@ function SanctuaryContent({
       );
     }
 
-    if (rippleMatRef.current) {
+    for (const mat of [krishnaRippleMatRef.current, pondRippleMatRef.current]) {
+      if (!mat) continue;
       if (!reducedMotion) {
-        rippleMatRef.current.uniforms.uTime.value += dt;
+        mat.uniforms.uTime.value += dt;
       }
-      rippleMatRef.current.uniforms.uRippleAge.value = rippleAgeRef.current;
-      rippleMatRef.current.uniforms.uBreathScale.value = currentLotusScale;
+      mat.uniforms.uRippleAge.value = rippleAgeRef.current;
+      mat.uniforms.uBreathScale.value = currentLotusScale;
     }
 
-    // Gentle parallax + subtle waterfall mist drift
     if (worldGroupRef.current) {
-      const px = reducedMotion ? 0 : -pointer.x * 0.18;
-      const py = reducedMotion ? 0 : -pointer.y * 0.1;
+      const px = reducedMotion ? 0 : -pointer.x * 0.16;
+      const py = reducedMotion ? 0 : -pointer.y * 0.09;
       const alpha = 1 - Math.exp(-3.5 * dt);
       worldGroupRef.current.position.x = THREE.MathUtils.lerp(
         worldGroupRef.current.position.x,
@@ -215,8 +231,8 @@ function SanctuaryContent({
       );
     }
 
-    if (!reducedMotion && rippleMatRef.current) {
-      const t = rippleMatRef.current.uniforms.uTime.value;
+    if (!reducedMotion && pondRippleMatRef.current) {
+      const t = pondRippleMatRef.current.uniforms.uTime.value;
       mistRefs.current.forEach((sprite, idx) => {
         if (!sprite) return;
         const baseY = idx === 0 ? -2.75 : -2.85;
@@ -225,107 +241,150 @@ function SanctuaryContent({
     }
   });
 
+  const isPond = sceneMode === 'pond';
+
   return (
     <>
       <color attach="background" args={['#060919']} />
       <Stars
         radius={34}
         depth={18}
-        count={900}
+        count={880}
         factor={2.6}
         saturation={0.35}
         fade
         speed={reducedMotion ? 0 : 0.25}
       />
 
-      <group ref={worldGroupRef} position={[baseOffsetX, 0, 0]} scale={[coverScale, coverScale, 1]}>
-        {/* Full-bleed Moonlight Lotus Pond Backdrop */}
-        <mesh position={[0, 0, -2.0]}>
-          <planeGeometry args={[16, 9]} />
-          <meshBasicMaterial map={textures.bgTex} toneMapped={false} depthWrite={false} />
-        </mesh>
-
-        {/* Interactive Water Ripple Shader over Pond Surface */}
-        <mesh
-          position={[-3.0, -0.96, -1.65]}
-          onClick={(e) => {
-            e.stopPropagation();
-            onPondClick();
-          }}
-        >
-          <planeGeometry args={[6.15, 2.15]} />
-          <shaderMaterial
-            ref={rippleMatRef}
-            vertexShader={RIPPLE_VERTEX}
-            fragmentShader={RIPPLE_FRAGMENT}
-            uniforms={initialUniforms}
-            transparent
-            blending={THREE.AdditiveBlending}
-            depthWrite={false}
-          />
-        </mesh>
-
-        {/* Breathing Luminous Pink Lotus centered in the Moonlit Pond */}
-        <group
-          ref={lotusGroupRef}
-          position={[-3.02, -0.68, -1.25]}
-          onClick={(e) => {
-            e.stopPropagation();
-            onPondClick();
-          }}
-        >
-          <sprite position={[0, 0.08, -0.1]} scale={[2.6, 1.85, 1]}>
-            <spriteMaterial
-              ref={lotusGlowRef}
-              map={textures.auraTex}
-              transparent
-              opacity={0.72}
-              blending={THREE.AdditiveBlending}
-              depthWrite={false}
-            />
-          </sprite>
-
-          <sprite position={[0, 0.1, 0]} scale={[1.6, 1.2, 1]}>
-            <spriteMaterial
-              map={textures.lotusTex}
-              transparent
+      <group
+        ref={worldGroupRef}
+        position={[baseOffsetX, 0, 0]}
+        scale={[coverScale, coverScale, 1]}
+      >
+        {/* Stage 1: Krishna & Calf Sanctuary */}
+        <group visible={!isPond}>
+          <mesh position={[0, 0, -2.0]}>
+            <planeGeometry args={[16, 9]} />
+            <meshBasicMaterial
+              map={textures.krishnaTex}
               toneMapped={false}
               depthWrite={false}
             />
-          </sprite>
-        </group>
+          </mesh>
 
-        {/* Subtle Waterfall Mist Wisps */}
-        {[
-          [-5.45, -2.75, -1.1, 2.5, 1.4],
-          [-2.38, -2.85, -1.1, 2.7, 1.4],
-        ].map(([x, y, z, sx, sy], idx) => (
-          <sprite
-            key={idx}
-            ref={(el) => {
-              mistRefs.current[idx] = el;
+          <mesh
+            position={[0.6, -3.55, -1.6]}
+            onClick={(e) => {
+              if (isPond) return;
+              e.stopPropagation();
+              onPondClick();
             }}
-            position={[x, y, z]}
-            scale={[sx, sy, 1]}
           >
-            <spriteMaterial
-              map={textures.mistTex}
+            <planeGeometry args={[12.5, 1.8]} />
+            <shaderMaterial
+              ref={krishnaRippleMatRef}
+              vertexShader={RIPPLE_VERTEX}
+              fragmentShader={RIPPLE_FRAGMENT}
+              uniforms={krishnaUniforms}
               transparent
-              opacity={0.75}
+              blending={THREE.AdditiveBlending}
               depthWrite={false}
             />
-          </sprite>
-        ))}
+          </mesh>
+        </group>
 
-        {/* Golden & Moonlit Fireflies around the Sanctuary */}
+        {/* Stage 2: Moonlight Lotus Pond Island */}
+        <group visible={isPond}>
+          <mesh position={[0, 0, -2.0]}>
+            <planeGeometry args={[16, 9]} />
+            <meshBasicMaterial
+              map={textures.pondTex}
+              toneMapped={false}
+              depthWrite={false}
+            />
+          </mesh>
+
+          <mesh
+            position={[-3.0, -0.96, -1.65]}
+            onClick={(e) => {
+              if (!isPond) return;
+              e.stopPropagation();
+              onPondClick();
+            }}
+          >
+            <planeGeometry args={[6.15, 2.15]} />
+            <shaderMaterial
+              ref={pondRippleMatRef}
+              vertexShader={RIPPLE_VERTEX}
+              fragmentShader={RIPPLE_FRAGMENT}
+              uniforms={pondUniforms}
+              transparent
+              blending={THREE.AdditiveBlending}
+              depthWrite={false}
+            />
+          </mesh>
+
+          <group
+            ref={lotusGroupRef}
+            position={[-3.02, -0.68, -1.25]}
+            onClick={(e) => {
+              if (!isPond) return;
+              e.stopPropagation();
+              onPondClick();
+            }}
+          >
+            <sprite position={[0, 0.08, -0.1]} scale={[2.6, 1.85, 1]}>
+              <spriteMaterial
+                ref={lotusGlowRef}
+                map={textures.auraTex}
+                transparent
+                opacity={0.72}
+                blending={THREE.AdditiveBlending}
+                depthWrite={false}
+              />
+            </sprite>
+
+            <sprite position={[0, 0.1, 0]} scale={[1.6, 1.2, 1]}>
+              <spriteMaterial
+                map={textures.lotusTex}
+                transparent
+                toneMapped={false}
+                depthWrite={false}
+              />
+            </sprite>
+          </group>
+
+          {[
+            [-5.45, -2.75, -1.1, 2.5, 1.4],
+            [-2.38, -2.85, -1.1, 2.7, 1.4],
+          ].map(([x, y, z, sx, sy], idx) => (
+            <sprite
+              key={idx}
+              ref={(el) => {
+                mistRefs.current[idx] = el;
+              }}
+              position={[x, y, z]}
+              scale={[sx, sy, 1]}
+            >
+              <spriteMaterial
+                map={textures.mistTex}
+                transparent
+                opacity={0.75}
+                depthWrite={false}
+              />
+            </sprite>
+          ))}
+        </group>
+
+        {/* Golden & Moonlit Fireflies */}
         {!reducedMotion ? (
           <Sparkles
-            position={[-2.4, -0.2, -0.5]}
+            position={[-1.4, -0.2, -0.5]}
             count={65}
-            scale={[9.5, 5.2, 2.5]}
-            size={2.6}
+            scale={[11, 5.8, 2.5]}
+            size={2.5}
             speed={0.22}
-            opacity={0.82}
+            opacity={0.8}
             color="#FDE68A"
           />
         ) : null}
@@ -335,11 +394,13 @@ function SanctuaryContent({
 }
 
 export default function ShantiPondScene({
+  sceneMode = 'krishna',
   breathPhase,
   rippleKey,
   reducedMotion,
   onPondClick,
 }: {
+  sceneMode?: 'krishna' | 'pond';
   breathPhase: 'inhale' | 'hold' | 'exhale';
   rippleKey: number;
   reducedMotion: boolean;
@@ -353,6 +414,7 @@ export default function ShantiPondScene({
       onPointerMissed={onPondClick}
     >
       <SanctuaryContent
+        sceneMode={sceneMode}
         breathPhase={breathPhase}
         rippleKey={rippleKey}
         reducedMotion={reducedMotion}
