@@ -24,11 +24,21 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const streakDays = useAppStore((s) => s.streakDays);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const soundVolume = useAppStore((s) => s.settings.soundVolume ?? 0.7);
+  const highContrast = useAppStore((s) => s.settings.highContrast ?? false);
   const updateSettings = useAppStore((s) => s.updateSettings);
 
   useEffect(() => {
     setMasterVolume(soundVolume);
   }, [soundVolume]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (hydrated && highContrast) {
+      document.documentElement.setAttribute('data-high-contrast', 'true');
+    } else {
+      document.documentElement.removeAttribute('data-high-contrast');
+    }
+  }, [hydrated, highContrast]);
 
   const isLanding = pathname === '/';
   const isStory = pathname === '/story';

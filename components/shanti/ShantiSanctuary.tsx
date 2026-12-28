@@ -34,10 +34,12 @@ import {
 } from '@/lib/data/mahabharatSaar';
 import { useAppStore } from '@/store/useAppStore';
 import {
-  AmbientNatureEngine,
+  LayeredShantiMixer,
   playCrystalChime,
   playRippleSound,
+  type MixerChannelId,
 } from '@/lib/audio/soundEffects';
+import { KrishnaMentorDrawer } from '@/components/krishna/KrishnaMentorDrawer';
 
 const ShantiPondScene = dynamic(
   () => import('@/components/three/ShantiPondScene'),
@@ -181,7 +183,13 @@ export function ShantiSanctuary() {
   const [breathRunning, setBreathRunning] = useState(true);
   const [breathPhase, setBreathPhase] = useState<'inhale' | 'hold' | 'exhale'>('inhale');
   const [rippleKey, setRippleKey] = useState(1);
-  const [natureMode, setNatureMode] = useState<'off' | 'stream' | 'rain' | 'chimes'>('off');
+  const [mixerLevels, setMixerLevels] = useState<Record<MixerChannelId, number>>({
+    stream: 0,
+    rain: 0,
+    chimes: 0,
+    bansuri: 0,
+  });
+  const [mentorOpen, setMentorOpen] = useState(false);
   const [observationIdx, setObservationIdx] = useState(0);
   const [reflectionNote, setReflectionNote] = useState('');
   const [pauseSecondsLeft, setPauseSecondsLeft] = useState(60);
@@ -189,7 +197,7 @@ export function ShantiSanctuary() {
   const [pauseRunning, setPauseRunning] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 
-  const audioEngineRef = useRef<AmbientNatureEngine | null>(null);
+  const mixerRef = useRef<LayeredShantiMixer | null>(null);
 
   useEffect(() => {
     if (!breathRunning || view !== 'pond' || activity !== 'breathe-lotus') return;
@@ -235,7 +243,7 @@ export function ShantiSanctuary() {
 
   useEffect(() => {
     return () => {
-      audioEngineRef.current?.stop();
+      mixerRef.current?.stopAll();
     };
   }, []);
 
@@ -253,18 +261,17 @@ export function ShantiSanctuary() {
     triggerRipple();
   }
 
-  function handleNatureSelect(mode: 'off' | 'stream' | 'rain' | 'chimes') {
-    setNatureMode(mode);
-    if (!audioEngineRef.current) {
-      audioEngineRef.current = new AmbientNatureEngine();
+  function handleMixerChannel(channel: MixerChannelId, level: number) {
+    if (!mixerRef.current) {
+      mixerRef.current = new LayeredShantiMixer();
     }
-    if (mode === 'off') {
-      audioEngineRef.current.stop();
-      setStatusMessage('Ambient nature audio stopped.');
-    } else {
-      audioEngineRef.current.start(mode);
-      setStatusMessage(`Playing gentle ${mode} soundscape.`);
-    }
+    mixerRef.current.setChannel(channel, level);
+    setMixerLevels((prev) => ({ ...prev, [channel]: level }));
+    setStatusMessage(
+      level > 0.02
+        ? `${channel[0].toUpperCase()}${channel.slice(1)} layer active (${Math.round(level * 100)}%).`
+        : `${channel[0].toUpperCase()}${channel.slice(1)} layer muted.`
+    );
   }
 
   function handleStopEverything() {
@@ -272,8 +279,8 @@ export function ShantiSanctuary() {
     setPauseRunning(false);
     setPauseSecondsLeft(60);
     setOpenPauseSeconds(0);
-    audioEngineRef.current?.stop();
-    setNatureMode('off');
+    mixerRef.current?.stopAll();
+    setMixerLevels({ stream: 0, rain: 0, chimes: 0, bansuri: 0 });
     setStatusMessage('All Shanti Sthal timers and audio stopped.');
   }
 
@@ -557,6 +564,15 @@ export function ShantiSanctuary() {
                             : "Let's Meditate Together"}
                         </button>
 
+                        <button
+                          type="button"
+                          onClick={() => setMentorOpen(true)}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D8B978]/45 bg-[#D8B978]/12 px-4 py-1.5 text-xs font-semibold text-[#EFE4C8] transition hover:bg-[#D8B978]/25"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+                          Ask Krishna · Gita Wisdom
+                        </button>
+
                         <FlowLink
                           href="/world"
                           flowLabel="Entering Panchabhoomi"
@@ -655,7 +671,7 @@ export function ShantiSanctuary() {
             </div>
 
             {/* Bottom Stage: Breath Whisper (left) + Floating 5-Tab Glass Control Panel (right) */}
-            <div className="pointer-events-none flex w-full flex-1 items-end justify-between gap-6 px-4 pb-6 pt-48 sm:px-6 sm:pt-56 lg:items-center lg:pt-4 lg:pb-8">
+            <div className="pointer-events-none flex w-full flex-1 items-end justify-between gap-6 px-4 pb-6 pt-48 sm:px-6 sm:pt-56 lg:items-end lg:pt-2 lg:pb-6">
               <button
                 type="button"
                 onClick={triggerRipple}
@@ -790,29 +806,64 @@ export function ShantiSanctuary() {
                     {activity === 'sound-nature' && (
                       <div className="space-y-3.5 rounded-2xl border border-white/10 bg-[#080B20]/65 p-4 sm:p-5">
                         <p className="text-xs text-slate-300">
-                          Synthesized calm soundscape (muted by default):
+                          Multi-layer Bansuri &amp; Nature Mixer (muted until you adjust a layer):
                         </p>
-                        <div className="flex flex-wrap gap-2">
-                          {(['off', 'stream', 'rain', 'chimes'] as const).map((mode) => (
-                            <button
-                              key={mode}
-                              type="button"
-                              aria-pressed={natureMode === mode}
-                              onClick={() => handleNatureSelect(mode)}
-                              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold capitalize transition ${
-                                natureMode === mode
-                                  ? 'border-[#D8B978] bg-[#D8B978]/25 text-[#EFE4C8]'
-                                  : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
-                              }`}
-                            >
-                              {mode === 'off' ? (
-                                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                              ) : (
-                                <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              )}
-                              {mode}
-                            </button>
-                          ))}
+                        <div className="space-y-2.5">
+                          {(
+                            [
+                              { id: 'stream', label: 'Mountain Stream' },
+                              { id: 'rain', label: 'Night Rain' },
+                              { id: 'chimes', label: 'Temple Chimes' },
+                              { id: 'bansuri', label: 'Soft Bansuri Drone' },
+                            ] as const
+                          ).map((ch) => {
+                            const val = mixerLevels[ch.id];
+                            const active = val > 0.02;
+                            return (
+                              <div
+                                key={ch.id}
+                                className="rounded-xl border border-white/10 bg-[#050714]/70 px-3 py-2"
+                              >
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                  <button
+                                    type="button"
+                                    aria-pressed={active}
+                                    onClick={() =>
+                                      handleMixerChannel(ch.id, active ? 0 : 0.65)
+                                    }
+                                    className={`inline-flex items-center gap-1.5 font-semibold transition ${
+                                      active ? 'text-[#EFE4C8]' : 'text-slate-300'
+                                    }`}
+                                  >
+                                    {active ? (
+                                      <Volume2 className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+                                    ) : (
+                                      <VolumeX className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                                    )}
+                                    {ch.label}
+                                  </button>
+                                  <span className="font-mono text-[11px] text-slate-400">
+                                    {Math.round(val * 100)}%
+                                  </span>
+                                </div>
+                                <input
+                                  type="range"
+                                  min={0}
+                                  max={100}
+                                  step={5}
+                                  value={Math.round(val * 100)}
+                                  onChange={(e) =>
+                                    handleMixerChannel(
+                                      ch.id,
+                                      Number(e.target.value) / 100
+                                    )
+                                  }
+                                  aria-label={`${ch.label} volume`}
+                                  className="mt-1.5 h-1.5 w-full cursor-pointer accent-[#D8B978]"
+                                />
+                              </div>
+                            );
+                          })}
                         </div>
                         <button
                           type="button"
@@ -823,7 +874,7 @@ export function ShantiSanctuary() {
                           }}
                           className="inline-flex min-h-10 items-center rounded-full border border-[#D8B978]/45 bg-[#D8B978]/12 px-4 py-1.5 text-xs font-semibold text-[#EFE4C8] transition hover:bg-[#D8B978]/22"
                         >
-                          Log Listening Session
+                          Log Mindful Session
                         </button>
                       </div>
                     )}
@@ -920,6 +971,8 @@ export function ShantiSanctuary() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <KrishnaMentorDrawer open={mentorOpen} onClose={() => setMentorOpen(false)} />
     </section>
   );
 }

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Flower2,
@@ -14,6 +15,7 @@ import {
   Sparkles,
   TreePine,
 } from 'lucide-react';
+import { getDailyElementQuest, isDailyQuestCompleted } from '@/lib/data/dailyQuest';
 import { GAMES, ISLANDS, getIslandBySlug } from '@/lib/data/islands';
 import type { WorldFocusTarget } from '@/components/three/WorldMapScene';
 import { getKalpavrikshaStage, useAppStore } from '@/store/useAppStore';
@@ -21,6 +23,7 @@ import { useHydrated } from '@/components/games/useHydrated';
 import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
 import { playTone } from '@/lib/audio/soundEffects';
 import { KrishnaAvatar } from '@/components/krishna/KrishnaAvatar';
+import { KrishnaMentorDrawer } from '@/components/krishna/KrishnaMentorDrawer';
 
 const WorldMapScene = dynamic(
   () => import('@/components/three/WorldMapScene'),
@@ -56,6 +59,12 @@ export function WorldExplorer() {
 
   const [hoveredTarget, setHoveredTarget] = useState<WorldFocusTarget | null>(null);
   const [selectedTarget, setSelectedTarget] = useState<WorldFocusTarget | null>(null);
+  const [mentorOpen, setMentorOpen] = useState(false);
+
+  const dailyQuest = hydrated ? getDailyElementQuest() : null;
+  const questDone = Boolean(
+    dailyQuest && isDailyQuestCompleted(dailyQuest, sessions)
+  );
 
   const hoverLeaveTimer = useRef<number | null>(null);
 
@@ -160,34 +169,71 @@ export function WorldExplorer() {
         />
       </div>
 
-      {/* Top HUD Bar: Compact Realm Progress (left) + Hover Whisper or Return CTA */}
-      <div className="pointer-events-none relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 pt-28 sm:px-6 sm:pt-20">
-        <button
-          type="button"
-          onClick={() => handleSelectTarget('kalpavriksha')}
-          className="pointer-events-auto yukti-glass inline-flex min-h-10 items-center gap-3 rounded-full px-4 py-1.5 text-xs transition hover:border-[#D8B978]/60"
-          title="Focus Kalpavriksha progress"
-        >
-          <span className="font-semibold text-[#EFE4C8]">
-            {hydrated ? crystals : 0}/5 Realms
-          </span>
-          <span className="flex items-center gap-1.5" aria-hidden="true">
-            {ISLANDS.map((isl) => {
-              const lit = hydrated && Boolean(crystalsAwardedByGame[isl.gameId]);
-              return (
-                <span
-                  key={isl.slug}
-                  className="h-2 w-2 rounded-full transition-opacity"
-                  style={{
-                    backgroundColor: isl.accentHex,
-                    opacity: lit ? 1 : 0.28,
-                    boxShadow: lit ? `0 0 8px ${isl.accentHex}` : 'none',
-                  }}
-                />
-              );
-            })}
-          </span>
-        </button>
+      {/* Top HUD Bar: Compact Realm Progress + Daily Quest + Lore Codex + Return CTA */}
+      <div className="pointer-events-none relative z-10 flex flex-wrap items-center justify-between gap-2.5 px-4 pt-28 sm:px-6 sm:pt-20">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleSelectTarget('kalpavriksha')}
+            className="yukti-glass inline-flex min-h-10 items-center gap-3 rounded-full px-4 py-1.5 text-xs transition hover:border-[#D8B978]/60"
+            title="Focus Kalpavriksha progress"
+          >
+            <span className="font-semibold text-[#EFE4C8]">
+              {hydrated ? crystals : 0}/5 Realms
+            </span>
+            <span className="flex items-center gap-1.5" aria-hidden="true">
+              {ISLANDS.map((isl) => {
+                const lit = hydrated && Boolean(crystalsAwardedByGame[isl.gameId]);
+                return (
+                  <span
+                    key={isl.slug}
+                    className="h-2 w-2 rounded-full transition-opacity"
+                    style={{
+                      backgroundColor: isl.accentHex,
+                      opacity: lit ? 1 : 0.28,
+                      boxShadow: lit ? `0 0 8px ${isl.accentHex}` : 'none',
+                    }}
+                  />
+                );
+              })}
+            </span>
+          </button>
+
+          {dailyQuest ? (
+            <button
+              type="button"
+              onClick={() => handleSelectTarget(dailyQuest.slug)}
+              className="yukti-glass inline-flex min-h-9 items-center gap-2 rounded-full border border-[#D8B978]/40 px-3.5 py-1 text-[11px] font-medium text-[#EFE4C8] transition hover:border-[#D8B978]"
+              title={dailyQuest.prompt}
+            >
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ backgroundColor: dailyQuest.accentHex }}
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">Today:</span>
+              <strong className="text-white">{dailyQuest.islandName}</strong>
+              {questDone ? (
+                <span className="text-emerald-300">✓</span>
+              ) : (
+                <span className="text-[#D8B978]">Quest</span>
+              )}
+            </button>
+          ) : null}
+
+          <Link
+            href="/codex"
+            onClick={(e) =>
+              handleFlowLinkClick(e, '/codex', {
+                label: 'Opening Panch Tatva Codex',
+              })
+            }
+            className="yukti-glass inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-[#D8B978]/55 hover:text-[#EFE4C8]"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+            <span className="hidden sm:inline">Lore Codex</span>
+          </Link>
+        </div>
 
         {/* Return CTA when an island is selected */}
         <AnimatePresence mode="wait">
@@ -525,34 +571,49 @@ export function WorldExplorer() {
             {...motionProps}
             className="absolute right-6 bottom-5 z-10 hidden lg:block"
           >
-            <Link
-              href="/shanti"
-              onClick={(e) =>
-                handleFlowLinkClick(e, '/shanti', {
-                  label: 'Entering Shanti Sthal',
-                  accentHex: '#2DD4BF',
-                })
-              }
-              className="yukti-glass group flex max-w-xs items-center gap-3 rounded-2xl px-4 py-3 transition hover:border-[#D8B978]/55"
-            >
-              <KrishnaAvatar size={46} />
+            <div className="yukti-glass flex max-w-xs items-center gap-3 rounded-2xl px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setMentorOpen(true)}
+                className="shrink-0 rounded-full transition hover:scale-105"
+                aria-label="Open Krishna Mentor wisdom drawer"
+              >
+                <KrishnaAvatar size={46} />
+              </button>
               <div className="min-w-0 flex-1">
-                <p className="text-xs leading-snug text-slate-200">
-                  Click any island to zoom in, or visit Shanti Sthal to breathe.
-                </p>
-                <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-300">
-                  <Flower2 className="h-3 w-3" aria-hidden="true" />
-                  Visit Shanti Sthal
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setMentorOpen(true)}
+                  className="text-left text-xs font-medium leading-snug text-slate-200 hover:text-[#EFE4C8]"
+                >
+                  Ask Krishna for Daily Gita Wisdom or realm lore →
+                </button>
+                <div className="mt-1 flex items-center gap-3 text-[11px] font-semibold">
+                  <Link
+                    href="/shanti"
+                    onClick={(e) =>
+                      handleFlowLinkClick(e, '/shanti', {
+                        label: 'Entering Shanti Sthal',
+                        accentHex: '#2DD4BF',
+                      })
+                    }
+                    className="inline-flex items-center gap-1 text-teal-300 hover:underline"
+                  >
+                    <Flower2 className="h-3 w-3" aria-hidden="true" />
+                    Shanti Sthal
+                  </Link>
+                </div>
               </div>
-              <ArrowRight
-                className="h-4 w-4 shrink-0 text-[#D8B978] transition-transform group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
-            </Link>
+            </div>
           </motion.div>
         ) : null}
       </AnimatePresence>
+
+      <KrishnaMentorDrawer
+        open={mentorOpen}
+        onClose={() => setMentorOpen(false)}
+        defaultSlug={dailyQuest?.slug ?? 'prithvi'}
+      />
     </section>
   );
 }

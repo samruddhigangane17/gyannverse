@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS: UserSettings = {
   difficulty: 'easy',
   reducedMotion: false,
   untimedMode: false,
+  highContrast: false,
   seekerName: '',
   guardianElement: undefined,
 };

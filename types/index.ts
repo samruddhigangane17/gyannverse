@@ -67,6 +67,7 @@ export interface UserSettings {
   difficulty: Difficulty;
   reducedMotion: boolean;
   untimedMode: boolean;
+  highContrast?: boolean;
   seekerName?: string;
   guardianElement?: IslandSlug;
 }

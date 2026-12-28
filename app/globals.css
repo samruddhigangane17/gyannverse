@@ -250,6 +250,26 @@ h2 {
   }
 }
 
+/* High-Contrast Typography & Surface Mode (toggled in Profile) */
+html[data-high-contrast='true'] body {
+  color: #ffffff;
+}
+
+html[data-high-contrast='true'] .yukti-glass,
+html[data-high-contrast='true'] .yukti-hud-frame {
+  background-color: rgba(6, 8, 22, 0.94) !important;
+  border-color: rgba(253, 230, 138, 0.72) !important;
+}
+
+html[data-high-contrast='true'] .text-slate-300,
+html[data-high-contrast='true'] .text-slate-400 {
+  color: #f1f5f9 !important;
+}
+
+html[data-high-contrast='true'] .text-\[\#D8B978\] {
+  color: #fde68a !important;
+}
+
 @keyframes yuktiPageReveal {
   from {
     opacity: 0;
