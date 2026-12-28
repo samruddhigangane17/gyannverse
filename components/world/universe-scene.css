@@ -1,0 +1,337 @@
+
+.universe {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #171329;
+  border: 1px solid rgba(220, 190, 130, 0.3);
+  color: #fff3d8;
+}
+
+.universe-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(520px, 58vw, 850px);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.universe-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    url('/world/sky.jpg') center / cover no-repeat;
+  transition: transform 900ms ease-out;
+}
+
+.universe-atmosphere {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse at 50% 30%,
+      rgba(255, 200, 120, 0.16),
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(30, 15, 50, 0.12),
+      transparent 35%,
+      rgba(22, 12, 40, 0.45)
+    );
+}
+
+.universe-world {
+  position: absolute;
+  inset: 0;
+  transition: transform 1.3s
+    cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.realm-island {
+  position: absolute;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  animation: island-float 6s ease-in-out infinite;
+  z-index: 2;
+}
+
+.realm-art,
+.kalpa-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+}
+
+.realm-art {
+  transition: transform 500ms ease,
+    filter 500ms ease;
+}
+
+.realm-island:hover .realm-art,
+.realm-active .realm-art {
+  transform: scale(1.06);
+  filter: brightness(1.13);
+}
+
+.realm-aura {
+  position: absolute;
+  inset: -8%;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.12;
+  filter: blur(25px);
+  pointer-events: none;
+}
+
+.realm-active .realm-aura {
+  opacity: 0.4;
+  animation: aura-pulse 3s ease-in-out infinite;
+}
+
+.realm-label,
+.kalpa-label {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 110px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgba(12, 10, 25, 0.88);
+  color: #fff4dc;
+  box-shadow: 0 3px 16px rgba(0,0,0,0.5);
+  white-space: nowrap;
+}
+
+.realm-label strong {
+  display: block;
+  font-family: Georgia, serif;
+  font-size: clamp(12px, 1.5vw, 21px);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.realm-label small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.realm-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f8d48b;
+  box-shadow: 0 0 12px #f8d48b;
+}
+
+.kalpa-tree {
+  position: absolute;
+  top: 24%;
+  left: 49%;
+  width: 26%;
+  transform: translate(-50%, -50%);
+  animation: tree-float 7s ease-in-out infinite;
+  z-index: 1;
+}
+
+.kalpa-art {
+  box-shadow:
+    0 0 35px rgba(255, 190, 65, 0.45),
+    0 0 80px rgba(255, 155, 40, 0.2);
+}
+
+.kalpa-halo {
+  position: absolute;
+  inset: -15%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 210, 100, 0.35),
+    transparent 70%
+  );
+  animation: aura-pulse 4s ease-in-out infinite;
+}
+
+.kalpa-label {
+  font-family: Georgia, serif;
+  color: #ffe1a1;
+  font-size: 13px;
+}
+
+.realm-info {
+  position: absolute;
+  z-index: 5;
+  right: 16px;
+  bottom: 16px;
+  width: min(290px, 29%);
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(210, 185, 230, 0.25);
+  background: rgba(25, 20, 43, 0.92);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+}
+
+.realm-element {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.realm-info h2 {
+  font-family: Georgia, serif;
+  font-size: 27px;
+  margin: 8px 0;
+}
+
+.realm-info p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d3c7e3;
+}
+
+.realm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.realm-actions a,
+.realm-actions button {
+  border-radius: 999px;
+  padding: 8px 13px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.realm-actions a {
+  background: #dfc084;
+  color: #171126;
+}
+
+.realm-actions button {
+  background: #342944;
+  color: #fff;
+  border: 1px solid #766583;
+}
+
+.realm-navigation {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 14px;
+  background: #171329;
+}
+
+.realm-navigation button {
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 999px;
+  padding: 8px 15px;
+  background: #251e38;
+  cursor: pointer;
+}
+
+.realm-navigation button[aria-pressed="true"] {
+  border-color: #dfc084;
+  background: #3c3045;
+}
+
+.realm-island:focus-visible,
+.realm-navigation button:focus-visible,
+.realm-actions a:focus-visible,
+.realm-actions button:focus-visible {
+  outline: 3px solid #ffe3a5;
+  outline-offset: 4px;
+}
+
+@keyframes island-float {
+  0%, 100% {
+    transform: translate(-50%, -50%);
+  }
+  50% {
+    transform: translate(-50%, calc(-50% - 9px));
+  }
+}
+
+@keyframes tree-float {
+  0%, 100% {
+    transform: translate(-50%, -50%);
+  }
+  50% {
+    transform: translate(-50%, calc(-50% - 6px));
+  }
+}
+
+@keyframes aura-pulse {
+  0%, 100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 700px) {
+  .universe-viewport {
+    height: 590px;
+  }
+
+  .realm-island {
+    min-width: 100px;
+  }
+
+  .realm-label {
+    min-width: 75px;
+    padding: 5px 8px;
+    gap: 4px;
+  }
+
+  .kalpa-tree {
+    width: 35%;
+  }
+
+  .realm-info {
+    width: calc(100% - 24px);
+    bottom: 12px;
+    right: 12px;
+    padding: 12px;
+  }
+
+  .realm-info h2 {
+    font-size: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .realm-island,
+  .kalpa-tree,
+  .realm-aura,
+  .kalpa-halo {
+    animation: none !important;
+  }
+
+  .universe-sky,
+  .universe-world,
+  .realm-art {
+    transition: none !important;
+  }
+}
