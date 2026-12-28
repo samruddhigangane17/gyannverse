@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
 import { GAMES, ISLANDS, getGameById, getIslandBySlug } from '@/lib/data/islands';
 import { FlowLink } from '@/components/layout/FlowLink';
 import { IslandDiorama } from '@/components/world/IslandDiorama';
+import { ExploreDeeper } from '@/components/world/ExploreDeeper';
 import { KrishnaGuide } from '@/components/krishna/KrishnaGuide';
 
 export function generateStaticParams() {
@@ -90,6 +91,8 @@ async function IslandContent({
           </div>
         </section>
       </div>
+
+      <ExploreDeeper key={island.slug} slug={island.slug} />
 
       <KrishnaGuide
         message={`Welcome to ${island.name}. Take a moment to enjoy the ${island.elementLabel.toLowerCase()} sanctuary, and enter ${game.title} whenever you feel ready.`}
