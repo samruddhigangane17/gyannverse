@@ -2,13 +2,12 @@
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Pause, Play } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
+import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
 import { useAppStore } from '@/store/useAppStore';
-import { playCrystalChime } from '@/lib/audio/soundEffects';
 
 const LandingUniverseScene = dynamic(
   () => import('@/components/three/LandingUniverseScene'),
@@ -21,10 +20,9 @@ const LandingUniverseScene = dynamic(
 );
 
 export function CinematicLanding() {
-  const router = useRouter();
+  const { navigateWithFlow } = useRouteFlow();
   const hydrated = useHydrated();
   const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
-  const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const reducedMotion = hydrated ? storedReducedMotion : false;
 
   const [warping, setWarping] = useState(false);
@@ -34,15 +32,11 @@ export function CinematicLanding() {
 
   function handleEnterYukti() {
     if (warping) return;
-    playCrystalChime(soundEnabled);
-    if (reducedMotion) {
-      router.push('/story');
-      return;
-    }
     setWarping(true);
-    window.setTimeout(() => {
-      router.push('/story');
-    }, 800);
+    navigateWithFlow('/story', {
+      label: 'Diving Into the Universe',
+      delayMs: 420,
+    });
   }
 
   return (
@@ -74,10 +68,10 @@ export function CinematicLanding() {
         initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
         animate={
           warping
-            ? { opacity: 0, scale: 1.12 }
-            : { opacity: 1, scale: 1 }
+            ? { opacity: 0, scale: 1.24, filter: 'blur(6px)' }
+            : { opacity: 1, scale: 1, filter: 'blur(0px)' }
         }
-        transition={{ duration: warping ? 0.65 : 1.05, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: warping ? 0.55 : 1.05, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 flex w-full max-w-[680px] flex-col items-center justify-center pb-8 sm:pb-6"
       >
         <div

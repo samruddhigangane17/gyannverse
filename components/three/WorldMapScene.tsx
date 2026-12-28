@@ -81,6 +81,19 @@ function WorldCameraController({
   const desiredPos = useRef(new THREE.Vector3(0, 0.15, 13.0));
   const desiredLook = useRef(new THREE.Vector3(0, 0.05, -0.8));
   const currentLook = useRef(new THREE.Vector3(0, 0.05, -0.8));
+  const initializedRef = useRef(false);
+
+  useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    const isNarrow = size.width < 640;
+    if (reducedMotion) {
+      camera.position.set(0, isNarrow ? 0.25 : 0.15, isNarrow ? 24.5 : 13.0);
+    } else {
+      camera.position.set(0, 0.72, isNarrow ? 29.0 : 17.5);
+    }
+    camera.lookAt(0, 0.05, -0.8);
+  }, [camera, reducedMotion, size.width]);
 
   useFrame((_, delta) => {
     const isNarrow = size.width < 640;
@@ -342,7 +355,12 @@ export default function WorldMapScene({
   return (
     <Canvas
       dpr={[1, 1.5]}
-      camera={{ position: [0, 0.15, 13.0], fov: 46, near: 0.1, far: 95 }}
+      camera={{
+        position: reducedMotion ? [0, 0.15, 13.0] : [0, 0.72, 17.5],
+        fov: 46,
+        near: 0.1,
+        far: 95,
+      }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       onPointerMissed={() => onClearSelection()}
     >

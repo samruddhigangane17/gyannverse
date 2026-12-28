@@ -1,8 +1,8 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { Compass, Lightbulb, Sparkles, X } from 'lucide-react';
+import { FlowLink } from '@/components/layout/FlowLink';
 import { KrishnaAvatar } from './KrishnaAvatar';
 
 const WISDOM_NOTES = [
@@ -104,12 +104,12 @@ export function KrishnaGuide({
               Where can I go?
             </button>
             {recommendationHref && recommendationLabel ? (
-              <Link
+              <FlowLink
                 href={recommendationHref}
-                className="inline-flex min-h-9 items-center rounded-full bg-[#D8B978]/20 border border-[#D8B978]/50 px-3.5 py-1.5 text-xs font-semibold text-[#EFE4C8] hover:bg-[#D8B978]/30"
+                className="inline-flex min-h-9 items-center rounded-full border border-[#D8B978]/50 bg-[#D8B978]/20 px-3.5 py-1.5 text-xs font-semibold text-[#EFE4C8] transition hover:bg-[#D8B978]/30"
               >
                 {recommendationLabel} →
-              </Link>
+              </FlowLink>
             ) : null}
           </div>
 

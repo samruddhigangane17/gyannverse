@@ -18,6 +18,7 @@ import { GAMES, ISLANDS, getIslandBySlug } from '@/lib/data/islands';
 import type { WorldFocusTarget } from '@/components/three/WorldMapScene';
 import { getKalpavrikshaStage, useAppStore } from '@/store/useAppStore';
 import { useHydrated } from '@/components/games/useHydrated';
+import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
 import { playTone } from '@/lib/audio/soundEffects';
 import { KrishnaAvatar } from '@/components/krishna/KrishnaAvatar';
 
@@ -44,12 +45,14 @@ const TOUR_ORDER: WorldFocusTarget[] = [
 
 export function WorldExplorer() {
   const hydrated = useHydrated();
+  const { handleFlowLinkClick } = useRouteFlow();
   const crystals = useAppStore((s) => s.crystals);
   const sessions = useAppStore((s) => s.sessions);
   const mindfulnessCount = useAppStore((s) => s.mindfulnessCount);
   const crystalsAwardedByGame = useAppStore((s) => s.crystalsAwardedByGame);
-  const reducedMotion = useAppStore((s) => s.settings.reducedMotion);
+  const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const reducedMotion = hydrated ? storedReducedMotion : false;
 
   const [hoveredTarget, setHoveredTarget] = useState<WorldFocusTarget | null>(null);
   const [selectedTarget, setSelectedTarget] = useState<WorldFocusTarget | null>(null);
@@ -280,6 +283,12 @@ export function WorldExplorer() {
               <div className="mt-5 flex flex-wrap gap-2.5">
                 <Link
                   href={`/play/${selectedGame.id}`}
+                  onClick={(e) =>
+                    handleFlowLinkClick(e, `/play/${selectedGame.id}`, {
+                      label: `Entering ${selectedGame.title}`,
+                      accentHex: selectedIsland.accentHex,
+                    })
+                  }
                   className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D8B978] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#090B1A] transition hover:bg-[#EFE4C8]"
                 >
                   <Gamepad2 className="h-4 w-4" aria-hidden="true" />
@@ -287,6 +296,12 @@ export function WorldExplorer() {
                 </Link>
                 <Link
                   href={`/island/${selectedIsland.slug}`}
+                  onClick={(e) =>
+                    handleFlowLinkClick(e, `/island/${selectedIsland.slug}`, {
+                      label: `Approaching ${selectedIsland.name}`,
+                      accentHex: selectedIsland.accentHex,
+                    })
+                  }
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/25 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
                 >
                   Sanctuary Info
@@ -344,6 +359,11 @@ export function WorldExplorer() {
               <div className="mt-5 flex flex-wrap gap-2.5">
                 <Link
                   href="/dashboard"
+                  onClick={(e) =>
+                    handleFlowLinkClick(e, '/dashboard', {
+                      label: 'Opening Kalpavriksha Growth',
+                    })
+                  }
                   className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D8B978] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#090B1A] hover:bg-[#EFE4C8]"
                 >
                   View Growth &amp; Dashboard
@@ -466,6 +486,12 @@ export function WorldExplorer() {
           >
             <Link
               href="/shanti"
+              onClick={(e) =>
+                handleFlowLinkClick(e, '/shanti', {
+                  label: 'Entering Shanti Sthal',
+                  accentHex: '#2DD4BF',
+                })
+              }
               className="yukti-glass group flex max-w-xs items-center gap-3 rounded-2xl px-4 py-3 transition hover:border-[#D8B978]/55"
             >
               <KrishnaAvatar size={46} />

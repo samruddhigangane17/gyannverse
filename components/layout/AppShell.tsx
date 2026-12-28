@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Flame, Gem, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
 import { useAppStore } from '@/store/useAppStore';
+import { RouteFlowProvider, useRouteFlow } from './RouteFlowProvider';
 
 const NAV_LINKS = [
   { href: '/world', label: 'World Map' },
@@ -14,9 +15,10 @@ const NAV_LINKS = [
   { href: '/profile', label: 'Profile' },
 ] as const;
 
-export function AppShell({ children }: { children: ReactNode }) {
+function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const hydrated = useHydrated();
+  const { handleFlowLinkClick } = useRouteFlow();
   const crystals = useAppStore((s) => s.crystals);
   const streakDays = useAppStore((s) => s.streakDays);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
@@ -26,14 +28,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isStory = pathname === '/story';
   const hideDefaultHeader = isLanding || isStory;
   const isWorld = pathname === '/world';
-  const isImmersiveRoute = isLanding || isStory || isWorld;
+  const isShanti = pathname === '/shanti';
+  const isImmersiveRoute = isLanding || isStory || isWorld || isShanti;
 
   return (
     <div className="min-h-screen flex flex-col yukti-sky text-slate-100">
       {!hideDefaultHeader && (
         <header
           className={
-            isWorld
+            isWorld || isShanti
               ? 'fixed top-0 inset-x-0 z-40 bg-gradient-to-b from-[#090B1A]/75 to-transparent'
               : 'sticky top-0 z-40 border-b border-[#9386B8]/20 bg-[#090B1A]/75 backdrop-blur-xl'
           }
@@ -47,6 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
             <Link
               href="/"
+              onClick={(e) => handleFlowLinkClick(e, '/')}
               className="inline-flex items-center gap-2 text-lg font-semibold tracking-[0.28em] text-[#D8B978] [font-family:var(--font-display),Georgia,serif]"
             >
               <Sparkles className="h-4 w-4 text-[#38BDF8]" aria-hidden="true" />
@@ -62,6 +66,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <li key={item.href}>
                       <Link
                         href={item.href}
+                        onClick={(e) => handleFlowLinkClick(e, item.href)}
                         aria-current={active ? 'page' : undefined}
                         className={`inline-flex min-h-9 items-center rounded-full px-3.5 py-1 text-xs font-medium transition-colors sm:text-sm ${
                           active
@@ -80,6 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="hidden items-center gap-2 sm:flex">
                   <Link
                     href="/dashboard"
+                    onClick={(e) => handleFlowLinkClick(e, '/dashboard')}
                     aria-label={`${crystals} crystals collected`}
                     className="inline-flex items-center gap-1.5 rounded-full border border-sky-400/30 bg-[#090B1A]/65 px-3 py-1.5 text-xs font-semibold text-sky-200 backdrop-blur hover:bg-sky-400/20"
                   >
@@ -119,11 +125,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={
           isImmersiveRoute
             ? 'w-full flex-1 min-h-0'
-            : 'mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6'
+            : 'yukti-page-reveal mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6'
         }
       >
         {children}
       </main>
     </div>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <RouteFlowProvider>
+      <AppShellInner>{children}</AppShellInner>
+    </RouteFlowProvider>
   );
 }
