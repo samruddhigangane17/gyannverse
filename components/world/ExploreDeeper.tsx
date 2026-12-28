@@ -1,8 +1,11 @@
 'use client';
+
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useHydrated } from '@/components/games/useHydrated';
 import { ISLAND_GAMES } from '@/games/core';
+import { playTone, syncCosmicPad } from '@/lib/audio/soundEffects';
+import { useAppStore } from '@/store/useAppStore';
 
 const box = 'rounded-2xl border border-white/10 bg-[#090B1A]/60 p-4 text-left';
 const btn = 'min-h-11 rounded-full border border-white/20 px-5 text-sm text-slate-200 hover:bg-white/10';
@@ -22,21 +25,28 @@ const STORIES = [
 ] as const;
 const QUOTES = ['One difficult moment is not the whole journey.', 'Give your best effort, and let the result arrive in its time.', 'A calm mind is trained gently, again and again.', 'Be a friend to yourself today.'];
 
-/** Soft optional hum, off until the person turns it on. */
+/** Unified global sound toggle wired to Sanctuary audio + cosmic pad. */
 function Sound() {
-  const [on, setOn] = useState(false);
+  const hydrated = useHydrated();
+  const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const updateSettings = useAppStore((s) => s.updateSettings);
+  const active = hydrated && soundEnabled;
+
   useEffect(() => {
-    if (!on) return;
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = 196;
-    gain.gain.value = 0.03;
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    return () => { void ctx.close(); };
-  }, [on]);
-  return <button type="button" className={btn} aria-pressed={on} onClick={() => setOn(!on)}>Sound: {on ? 'on' : 'off'}</button>;
+    syncCosmicPad(active);
+    return () => syncCosmicPad(false);
+  }, [active]);
+
+  return (
+    <button
+      type="button"
+      className={btn}
+      aria-pressed={active}
+      onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
+    >
+      Sound: {active ? 'on' : 'off'}
+    </button>
+  );
 }
 
 function Morpankh() {
@@ -95,29 +105,123 @@ function Deck({ pages, copy }: { pages: string[]; copy?: boolean }) {
 }
 
 function Breath() {
+  const hydrated = useHydrated();
+  const untimedMode = useAppStore((s) => s.settings.untimedMode);
+  const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const recordShantiSession = useAppStore((s) => s.recordShantiSession);
+
   const [minutes, setMinutes] = useState(1);
   const [pattern, setPattern] = useState<'box' | '4-6'>('box');
   const [left, setLeft] = useState(0);
+  const [elapsedOpen, setElapsedOpen] = useState(0);
+  const [running, setRunning] = useState(false);
+  const [savedNotice, setSavedNotice] = useState('');
+
+  const isUntimed = hydrated && untimedMode;
+
   useEffect(() => {
-    if (!left) return;
+    if (!running) return;
+    if (isUntimed) {
+      const t = setTimeout(() => setElapsedOpen((s) => s + 1), 1000);
+      return () => clearTimeout(t);
+    }
+    if (left <= 1) {
+      const t = setTimeout(() => {
+        setLeft(0);
+        setRunning(false);
+        recordShantiSession(minutes * 60);
+        playTone(587.33, 0.4, 0.05, 'triangle', soundEnabled);
+        setSavedNotice('Mindful breath logged to Dashboard.');
+      }, 1000);
+      return () => clearTimeout(t);
+    }
     const t = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(t);
-  }, [left]);
-  const t = minutes * 60 - left;
-  const phase = pattern === 'box' ? ['Breathe in', 'Hold', 'Breathe out', 'Hold'][Math.floor(t / 4) % 4] : t % 10 < 4 ? 'Breathe in' : 'Breathe out';
+  }, [running, left, isUntimed, elapsedOpen, minutes, recordShantiSession, soundEnabled]);
+
+  const t = isUntimed ? elapsedOpen : minutes * 60 - left;
+  const phase =
+    pattern === 'box'
+      ? ['Breathe in', 'Hold', 'Breathe out', 'Hold'][Math.floor(t / 4) % 4]
+      : t % 10 < 4
+      ? 'Breathe in'
+      : 'Breathe out';
+
+  function handleToggle() {
+    if (running) {
+      const logged = isUntimed ? Math.max(15, elapsedOpen) : Math.max(15, minutes * 60 - left);
+      if (logged >= 15) {
+        recordShantiSession(logged);
+        setSavedNotice('Breath pause saved to Dashboard.');
+      }
+      setRunning(false);
+      setLeft(0);
+      setElapsedOpen(0);
+      return;
+    }
+    setSavedNotice('');
+    setElapsedOpen(0);
+    setLeft(isUntimed ? 0 : minutes * 60);
+    setRunning(true);
+  }
+
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {[1, 2, 5].map((m) => <button key={m} type="button" disabled={left > 0} aria-pressed={minutes === m} className={`${btn} aria-pressed:border-[#D8B978]`} onClick={() => setMinutes(m)}>{m} min</button>)}
-        {(['box', '4-6'] as const).map((p) => <button key={p} type="button" disabled={left > 0} aria-pressed={pattern === p} className={`${btn} aria-pressed:border-[#D8B978]`} onClick={() => setPattern(p)}>{p === 'box' ? '4-4-4-4' : '4-6'}</button>)}
+      <div className="flex flex-wrap items-center gap-2">
+        {!isUntimed ? (
+          [1, 2, 5].map((m) => (
+            <button
+              key={m}
+              type="button"
+              disabled={running}
+              aria-pressed={minutes === m}
+              className={`${btn} aria-pressed:border-[#D8B978]`}
+              onClick={() => setMinutes(m)}
+            >
+              {m} min
+            </button>
+          ))
+        ) : (
+          <span className="rounded-full border border-[#D8B978]/45 bg-[#D8B978]/12 px-3 py-1 text-xs font-medium text-[#EFE4C8]">
+            Untimed Calm Pace
+          </span>
+        )}
+        {(['box', '4-6'] as const).map((p) => (
+          <button
+            key={p}
+            type="button"
+            disabled={running}
+            aria-pressed={pattern === p}
+            className={`${btn} aria-pressed:border-[#D8B978]`}
+            onClick={() => setPattern(p)}
+          >
+            {p === 'box' ? '4-4-4-4' : '4-6'}
+          </button>
+        ))}
       </div>
-      <p aria-live="polite" className="text-2xl text-[#D8B978]">{left ? phase : 'Ready when you are'}</p>
-      {left > 0 && <p className="text-sm text-slate-300">{left} seconds left</p>}
+      <p aria-live="polite" className="text-2xl text-[#D8B978]">
+        {running ? phase : 'Ready when you are'}
+      </p>
+      {running && !isUntimed ? (
+        <p className="text-sm text-slate-300">{left} seconds left</p>
+      ) : null}
+      {running && isUntimed ? (
+        <p className="text-sm text-slate-300">Open-ended calm breath · {elapsedOpen}s</p>
+      ) : null}
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={btn} onClick={() => setLeft(left ? 0 : minutes * 60)}>{left ? 'Stop' : 'Start'}</button>
-        <Link href="/world" className={`${btn} inline-flex items-center`}>Exit</Link>
+        <button type="button" className={btn} onClick={handleToggle}>
+          {running ? 'Finish & Save' : 'Start'}
+        </button>
+        <Link href="/world" className={`${btn} inline-flex items-center`}>
+          Exit
+        </Link>
         <Sound />
       </div>
+      {savedNotice ? (
+        <p aria-live="polite" className="text-xs text-teal-200">
+          {savedNotice}
+        </p>
+      ) : null}
     </div>
   );
 }

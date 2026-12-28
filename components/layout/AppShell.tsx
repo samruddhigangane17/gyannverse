@@ -35,15 +35,16 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const hideDefaultHeader = isLanding || isStory;
   const isWorld = pathname === '/world';
   const isShanti = pathname === '/shanti';
-  const isIsland = pathname.startsWith('/island/');
-  const isImmersiveRoute = isLanding || isStory || isWorld || isShanti || isIsland;
+  const isIslandOverview = /^\/island\/[^/]+$/.test(pathname);
+  const isImmersiveRoute =
+    isLanding || isStory || isWorld || isShanti || isIslandOverview;
 
   return (
     <div className="min-h-screen flex flex-col yukti-sky text-slate-100">
       {!hideDefaultHeader && (
         <header
           className={
-            isWorld || isShanti || isIsland
+            isWorld || isShanti || isIslandOverview
               ? 'fixed top-0 inset-x-0 z-40 bg-gradient-to-b from-[#090B1A]/75 to-transparent'
               : 'sticky top-0 z-40 border-b border-[#9386B8]/20 bg-[#090B1A]/75 backdrop-blur-xl'
           }

@@ -8,7 +8,14 @@ import { PUZZLES } from './puzzles';
 
 export default function LogicForgeGame({ difficulty, onComplete, onExit }: GameProps) {
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
-  const puzzles = PUZZLES[difficulty];
+  const [puzzles] = useState(() => {
+    const list = [...PUZZLES[difficulty]];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  });
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [correct, setCorrect] = useState(0);

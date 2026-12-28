@@ -176,7 +176,14 @@ export default function CosmicShapesGame({
   onExit,
 }: GameProps) {
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
-  const puzzles = PUZZLES_BY_DIFFICULTY[difficulty];
+  const [puzzles] = useState(() => {
+    const list = [...PUZZLES_BY_DIFFICULTY[difficulty]];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  });
 
   const [index, setIndex] = useState(0);
   const [angle, setAngle] = useState(puzzles[0].startAngle);

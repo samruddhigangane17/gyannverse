@@ -49,12 +49,14 @@ export function GameShell({ game }: { game: GameMeta }) {
   const hydrated = useHydrated();
   const saved = useAppStore((s) => s.settings.difficulty);
   const reducedMotion = useAppStore((s) => s.settings.reducedMotion);
+  const untimedMode = useAppStore((s) => s.settings.untimedMode);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const record = useAppStore((s) => s.recordGameCompletion);
 
   const [picked, setPicked] = useState<Difficulty | null>(null);
   const [phase, setPhase] = useState<Phase>('intro');
+  const [runCount, setRunCount] = useState(1);
   const [result, setResult] = useState<(GameResult & { crystal: boolean }) | null>(
     null
   );
@@ -124,7 +126,12 @@ export function GameShell({ game }: { game: GameMeta }) {
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to {island?.name ?? 'Island'}
         </FlowLink>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {untimedMode ? (
+            <span className="rounded-full border border-[#D8B978]/45 bg-[#090B1A]/75 px-3 py-1 text-xs font-medium text-[#EFE4C8] backdrop-blur-md">
+              Untimed Calm Pace
+            </span>
+          ) : null}
           <button
             type="button"
             onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
@@ -252,7 +259,7 @@ export function GameShell({ game }: { game: GameMeta }) {
               <span className="yukti-hud-corner yukti-hud-corner-tr" aria-hidden="true" />
               <span className="yukti-hud-corner yukti-hud-corner-bl" aria-hidden="true" />
               <span className="yukti-hud-corner yukti-hud-corner-br" aria-hidden="true" />
-              <Game difficulty={difficulty} onComplete={complete} onExit={exit} />
+              <Game key={`${game.id}-${runCount}`} difficulty={difficulty} onComplete={complete} onExit={exit} />
             </div>
             <KrishnaGuide
               message="Take your time. There is no rush."
@@ -313,7 +320,10 @@ export function GameShell({ game }: { game: GameMeta }) {
                 <button
                   type="button"
                   className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#D8B978] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#090B1A] transition hover:bg-[#EFE4C8]"
-                  onClick={() => setPhase('intro')}
+                  onClick={() => {
+                    setRunCount((n) => n + 1);
+                    setPhase('intro');
+                  }}
                 >
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   Play again

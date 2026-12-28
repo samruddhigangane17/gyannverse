@@ -61,7 +61,9 @@ export default function MemoryGarden({
   const completedRef = useRef(false);
   const locked = useRef(false);
 
-  const [cards, setCards] = useState<Card[]>(() => createDeck(difficulty, 3));
+  const [cards, setCards] = useState<Card[]>(() =>
+    createDeck(difficulty, Math.floor(Math.random() * 10000))
+  );
   const [selected, setSelected] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [matchedPairs, setMatchedPairs] = useState(0);
