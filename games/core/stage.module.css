@@ -1,0 +1,44 @@
+.world { position: relative; overflow: hidden; max-width: 46rem; margin: 0 auto; padding: 20px; border-radius: 28px; text-align: center; color: #fff4dc; text-shadow: 0 1px 6px #000; }
+.world h2 { position: relative; font-size: 1.8rem; color: #f2c879; }
+.view { position: relative; perspective: 900px; padding: 24px 0; }
+.floor { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px 12px; border-radius: 28px; background: rgba(27, 22, 80, 0.78); box-shadow: 0 16px 0 #120e3a, 0 40px 40px rgba(0, 0, 0, 0.5); transform: rotateX(14deg); transform-style: preserve-3d; animation: enter 0.8s ease-out; }
+.row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; transform-style: preserve-3d; }
+.grid { display: grid; grid-template-columns: repeat(4, 62px); gap: 12px; transform-style: preserve-3d; }
+.tile { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 16px; font-size: 1.7rem; background: linear-gradient(145deg, #5b3fb0, #241a63); box-shadow: 0 9px 0 #120c3a; transition: transform 0.15s, box-shadow 0.15s; }
+.float { animation: float 2.6s ease-in-out infinite alternate; }
+.lit { animation: none; background: #fde68a; color: #241a63; text-shadow: none; transform: translateZ(34px) scale(1.12); box-shadow: 0 0 34px 10px #facc15; }
+button.tile:active { transform: translateY(7px); box-shadow: 0 2px 0 #120c3a; }
+.card { max-width: 28rem; padding: 20px; border-radius: 18px; border: 2px solid #f2c879; background: #2a1f6b; }
+.choice, .next { min-width: 110px; padding: 12px 20px; border-radius: 16px; background: #3b2d8a; box-shadow: 0 6px 0 #160f45; transition: transform 0.15s; }
+.choice:hover, .next:hover { transform: translateY(-3px) translateZ(14px); }
+.next { position: relative; background: #f2c879; color: #241a63; text-shadow: none; }
+.link { text-decoration: underline; }
+.world button:focus-visible { outline: 3px solid #5eead4; }
+.note { position: relative; min-height: 1.6em; }
+.done { position: relative; padding: 40px 0; }
+.done span { display: block; font-size: 5rem; animation: float 2s ease-in-out infinite alternate; }
+.earth { --accent: #bbf7d0; background: linear-gradient(#7dd3a8, #166534 55%, #3f2a14); --tile: #15803d; --deep: #052e16; }
+.fire { --accent: #fed7aa; background: radial-gradient(circle at 50% 110%, #fbbf24, #c2410c 35%, #450a0a 75%); --tile: #c2410c; --deep: #450a0a; }
+.water { --accent: #a5f3fc; background: repeating-radial-gradient(circle at 50% 100%, #0284c7 0 22px, #0369a1 26px 48px); --tile: #0e7490; --deep: #082f49; }
+.air { --accent: #eef2ff; background: linear-gradient(120deg, #38bdf8, #a5b4fc, #5eead4, #38bdf8); background-size: 300% 300%; animation: breeze 12s linear infinite alternate; --tile: #4f46e5; --deep: #1e1b4b; }
+.space { --accent: #e9d5ff; background: radial-gradient(circle at 70% 20%, #7c3aed, #1e1b4b 40%, #020617); --tile: #5b3fb0; --deep: #120c3a; }
+.world .floor { background: color-mix(in srgb, var(--deep) 75%, transparent); box-shadow: 0 16px 0 var(--deep), 0 40px 40px #0008; }
+.world .tile:not(.lit), .world .card, .world .choice:not([style]) { background: var(--tile); box-shadow: 0 8px 0 var(--deep); }
+.particle { position: absolute; font-style: normal; pointer-events: none; opacity: 0.8; animation: drift 6s ease-in-out infinite alternate; }
+.earth .particle { animation-name: fall; }
+.fire .particle, .water .particle { animation-name: rise; }
+.air .particle { animation-name: blow; }
+.ground { position: relative; display: flex; justify-content: space-around; font-size: 2.2rem; margin-top: 30px; }
+.ground span { display: inline-block; transform-origin: bottom; animation: sway 2.5s ease-in-out infinite alternate; }
+@keyframes float { from { translate: 0 -4px; } to { translate: 0 6px; } }
+@keyframes drift { to { translate: 24px -34px; opacity: 0.2; } }
+@keyframes fall { from { translate: 0 -40px; } to { translate: 25px 60px; rotate: 90deg; } }
+@keyframes rise { from { translate: 0 50px; } to { translate: 10px -60px; opacity: 0.1; } }
+@keyframes blow { from { translate: -60px 0; } to { translate: 80px -12px; rotate: 40deg; } }
+@keyframes sway { from { rotate: -8deg; } to { rotate: 8deg; } }
+@keyframes breeze { to { background-position: 100% 100%; } }
+@keyframes enter { from { opacity: 0; transform: rotateX(55deg) translateY(60px); } }
+@media (prefers-reduced-motion: reduce) { .float, .floor, .particle, .ground span, .air, .done span { animation: none; } }
+.world h2 { color: var(--accent); }
+.world .next { background: var(--accent); }
+.world .floor { border: 2px solid var(--accent); }

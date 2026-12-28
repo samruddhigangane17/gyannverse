@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Cinzel, Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import { Suspense } from 'react';
+import { BaselinePrompt } from '@/components/baseline/BaselinePrompt';
 import { AppShell } from '@/components/layout/AppShell';
 
 const geistSans = Geist({
@@ -32,6 +34,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     >
       <body className="min-h-full bg-[#111126] text-slate-100">
         <AppShell>{children}</AppShell>
+        <Suspense fallback={null}><BaselinePrompt /></Suspense>
       </body>
     </html>
   );
