@@ -61,8 +61,53 @@ export function playCrystalChime(enabled = true) {
   });
 }
 
+let sharedRippleAudio: HTMLAudioElement | null = null;
+
 export function playRippleSound(enabled = true) {
+  if (!enabled || masterVolume <= 0.01) return;
+  if (typeof window !== 'undefined' && typeof Audio !== 'undefined') {
+    try {
+      if (!sharedRippleAudio) {
+        sharedRippleAudio = new Audio('/audio/shell-ripple.mp3');
+      }
+      sharedRippleAudio.volume = Math.max(0.05, Math.min(1, 0.55 * masterVolume));
+      sharedRippleAudio.currentTime = 0;
+      const promise = sharedRippleAudio.play();
+      if (promise) {
+        promise.catch(() => {
+          playTone(392, 0.35, 0.04, 'sine', enabled);
+        });
+      }
+      return;
+    } catch {
+      // Fallback to gentle Web Audio tone
+    }
+  }
   playTone(392, 0.35, 0.04, 'sine', enabled);
+}
+
+export function speakBreathCue(text: string, enabled: boolean) {
+  if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.84;
+    utterance.pitch = 0.94;
+    utterance.volume = Math.max(0.15, Math.min(1, masterVolume * 0.85));
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    // Ignore unsupported speech synthesis environments
+  }
+}
+
+export function stopSpeechCues() {
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {}
+  }
 }
 
 export class AmbientNatureEngine {
@@ -209,20 +254,19 @@ export function syncCosmicPad(shouldPlay: boolean) {
   }
 }
 
-export type MixerChannelId = 'stream' | 'rain' | 'chimes' | 'bansuri';
+export type MixerChannelId = 'stream' | 'rain' | 'chimes' | 'bansuri' | 'ambientPad';
+
+const TRACK_SOURCES: Record<'bansuri' | 'ambientPad', string> = {
+  bansuri: '/audio/guided-meditation-full.mp3',
+  ambientPad: '/audio/guided-meditation-short.mp3',
+};
 
 export class LayeredShantiMixer {
   private streamNodes: { src: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
   private rainNodes: { src: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
   private chimesTimer: number | null = null;
   private chimesGainValue = 0;
-  private bansuriNodes: {
-    oscs: OscillatorNode[];
-    lfo: OscillatorNode;
-    lfoGain: GainNode;
-    filter: BiquadFilterNode;
-    gain: GainNode;
-  } | null = null;
+  private trackPlayers: Partial<Record<'bansuri' | 'ambientPad', HTMLAudioElement>> = {};
 
   private createNoiseBuffer(ctx: AudioContext): AudioBuffer {
     const bufferSize = ctx.sampleRate * 2;
@@ -310,46 +354,27 @@ export class LayeredShantiMixer {
       return;
     }
 
-    // Soft Bansuri Flute Drone (G3 + D4 gentle harmonic sine/triangle with slow breath vibrato)
-    if (clamped <= 0.01 || !ctx) {
-      this.stopBansuri();
+    // Real meditation audio tracks (Bansuri Flute & Calm Ambient Pad)
+    this.setAudioTrackChannel(channel, clamped);
+  }
+
+  private setAudioTrackChannel(key: 'bansuri' | 'ambientPad', level: number) {
+    if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
+    const existing = this.trackPlayers[key];
+    if (level <= 0.01) {
+      if (existing) {
+        existing.pause();
+        existing.currentTime = 0;
+      }
       return;
     }
-    const bansuriGain = clamped * 0.042 * Math.max(0.25, masterVolume);
-    if (!this.bansuriNodes) {
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 540;
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(Math.max(0.001, bansuriGain), ctx.currentTime + 0.8);
-      filter.connect(gain).connect(ctx.destination);
 
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 3.6;
-      const lfoGain = ctx.createGain();
-      lfoGain.gain.value = 2.4;
-      lfo.connect(lfoGain);
-      lfo.start();
-
-      const osc1 = ctx.createOscillator();
-      osc1.type = 'sine';
-      osc1.frequency.value = 196.0; // G3
-      lfoGain.connect(osc1.frequency);
-
-      const osc2 = ctx.createOscillator();
-      osc2.type = 'triangle';
-      osc2.frequency.value = 293.66; // D4 warm fifth
-      lfoGain.connect(osc2.frequency);
-
-      osc1.connect(filter);
-      osc2.connect(filter);
-      osc1.start();
-      osc2.start();
-
-      this.bansuriNodes = { oscs: [osc1, osc2], lfo, lfoGain, filter, gain };
-    } else {
-      this.bansuriNodes.gain.gain.setTargetAtTime(bansuriGain, ctx.currentTime, 0.12);
+    const player = existing ?? new Audio(TRACK_SOURCES[key]);
+    player.loop = true;
+    player.volume = Math.max(0.02, Math.min(1, level * Math.max(0.25, masterVolume)));
+    this.trackPlayers[key] = player;
+    if (player.paused) {
+      player.play().catch(() => {});
     }
   }
 
@@ -366,28 +391,20 @@ export class LayeredShantiMixer {
     else this.rainNodes = null;
   }
 
-  private stopBansuri() {
-    if (!this.bansuriNodes) return;
-    for (const o of this.bansuriNodes.oscs) {
-      try {
-        o.stop();
-      } catch {}
-      o.disconnect();
-    }
+  private stopTrack(key: 'bansuri' | 'ambientPad') {
+    const player = this.trackPlayers[key];
+    if (!player) return;
     try {
-      this.bansuriNodes.lfo.stop();
+      player.pause();
+      player.currentTime = 0;
     } catch {}
-    this.bansuriNodes.lfo.disconnect();
-    this.bansuriNodes.lfoGain.disconnect();
-    this.bansuriNodes.filter.disconnect();
-    this.bansuriNodes.gain.disconnect();
-    this.bansuriNodes = null;
   }
 
   stopAll() {
     this.stopNoise('stream');
     this.stopNoise('rain');
-    this.stopBansuri();
+    this.stopTrack('bansuri');
+    this.stopTrack('ambientPad');
     this.chimesGainValue = 0;
     if (this.chimesTimer !== null) {
       window.clearInterval(this.chimesTimer);

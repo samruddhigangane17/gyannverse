@@ -37,6 +37,8 @@ import {
   LayeredShantiMixer,
   playCrystalChime,
   playRippleSound,
+  speakBreathCue,
+  stopSpeechCues,
   type MixerChannelId,
 } from '@/lib/audio/soundEffects';
 import { KrishnaMentorDrawer } from '@/components/krishna/KrishnaMentorDrawer';
@@ -188,7 +190,10 @@ export function ShantiSanctuary() {
     rain: 0,
     chimes: 0,
     bansuri: 0,
+    ambientPad: 0,
   });
+  const [voiceCuesOn, setVoiceCuesOn] = useState(false);
+  const [rippleAudioOn, setRippleAudioOn] = useState(false);
   const [mentorOpen, setMentorOpen] = useState(false);
   const [observationIdx, setObservationIdx] = useState(0);
   const [reflectionNote, setReflectionNote] = useState('');
@@ -200,26 +205,38 @@ export function ShantiSanctuary() {
   const mixerRef = useRef<LayeredShantiMixer | null>(null);
 
   useEffect(() => {
-    if (!breathRunning || view !== 'pond' || activity !== 'breathe-lotus') return;
+    if (!breathRunning || view !== 'pond' || activity !== 'breathe-lotus') {
+      stopSpeechCues();
+      return;
+    }
     let step = 0;
-    const sequence: { phase: 'inhale' | 'hold' | 'exhale'; ms: number }[] = [
-      { phase: 'inhale', ms: 4000 },
-      { phase: 'hold', ms: 3500 },
-      { phase: 'exhale', ms: 5500 },
+    const sequence: {
+      phase: 'inhale' | 'hold' | 'exhale';
+      ms: number;
+      cue: string;
+    }[] = [
+      { phase: 'inhale', ms: 4000, cue: 'Breathe in softly' },
+      { phase: 'hold', ms: 3500, cue: 'Hold gently' },
+      { phase: 'exhale', ms: 5500, cue: 'Exhale slowly' },
     ];
     let timer = 0;
 
     const advance = () => {
-      setBreathPhase(sequence[step].phase);
+      const current = sequence[step];
+      setBreathPhase(current.phase);
+      speakBreathCue(current.cue, voiceCuesOn);
       timer = window.setTimeout(() => {
         step = (step + 1) % sequence.length;
         advance();
-      }, sequence[step].ms);
+      }, current.ms);
     };
     advance();
 
-    return () => window.clearTimeout(timer);
-  }, [breathRunning, view, activity]);
+    return () => {
+      window.clearTimeout(timer);
+      stopSpeechCues();
+    };
+  }, [breathRunning, view, activity, voiceCuesOn]);
 
   useEffect(() => {
     if (!pauseRunning) return;
@@ -244,12 +261,13 @@ export function ShantiSanctuary() {
   useEffect(() => {
     return () => {
       mixerRef.current?.stopAll();
+      stopSpeechCues();
     };
   }, []);
 
-  function triggerRipple() {
+  function triggerRipple(forceRippleSound = false) {
     setRippleKey((k) => k + 1);
-    playRippleSound(soundEnabled);
+    playRippleSound(soundEnabled || rippleAudioOn || forceRippleSound);
   }
 
   function enterLotusPond(targetActivity: ShantiActivityId) {
@@ -267,20 +285,30 @@ export function ShantiSanctuary() {
     }
     mixerRef.current.setChannel(channel, level);
     setMixerLevels((prev) => ({ ...prev, [channel]: level }));
+    const labelMap: Record<MixerChannelId, string> = {
+      stream: 'Mountain Stream',
+      rain: 'Night Rain',
+      chimes: 'Temple Chimes',
+      bansuri: 'Bansuri Flute Meditation',
+      ambientPad: 'Cosmic Calm Pad',
+    };
     setStatusMessage(
       level > 0.02
-        ? `${channel[0].toUpperCase()}${channel.slice(1)} layer active (${Math.round(level * 100)}%).`
-        : `${channel[0].toUpperCase()}${channel.slice(1)} layer muted.`
+        ? `${labelMap[channel]} active (${Math.round(level * 100)}%).`
+        : `${labelMap[channel]} muted.`
     );
   }
 
   function handleStopEverything() {
     setBreathRunning(false);
     setPauseRunning(false);
+    setVoiceCuesOn(false);
+    setRippleAudioOn(false);
     setPauseSecondsLeft(60);
     setOpenPauseSeconds(0);
     mixerRef.current?.stopAll();
-    setMixerLevels({ stream: 0, rain: 0, chimes: 0, bansuri: 0 });
+    stopSpeechCues();
+    setMixerLevels({ stream: 0, rain: 0, chimes: 0, bansuri: 0, ambientPad: 0 });
     setStatusMessage('All Shanti Sthal timers and audio stopped.');
   }
 
@@ -323,7 +351,7 @@ export function ShantiSanctuary() {
           breathPhase={breathPhase}
           rippleKey={rippleKey}
           reducedMotion={reducedMotion}
-          onPondClick={triggerRipple}
+          onPondClick={() => triggerRipple()}
         />
         <div
           aria-hidden="true"
@@ -674,7 +702,7 @@ export function ShantiSanctuary() {
             <div className="pointer-events-none flex w-full flex-1 items-end justify-between gap-6 px-4 pb-6 pt-48 sm:px-6 sm:pt-56 lg:items-end lg:pt-2 lg:pb-6">
               <button
                 type="button"
-                onClick={triggerRipple}
+                onClick={() => triggerRipple()}
                 className="pointer-events-auto hidden self-end rounded-full border border-white/20 bg-[#090B1A]/75 px-4 py-2 text-xs font-medium text-[#EFE4C8] shadow-lg backdrop-blur-md transition hover:border-[#D8B978]/55 lg:inline-flex lg:items-center lg:gap-2"
               >
                 <Wind className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
@@ -758,31 +786,111 @@ export function ShantiSanctuary() {
                               : '5.5s release'}
                           </span>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => setBreathRunning((b) => !b)}
-                          className="inline-flex min-h-10 items-center gap-2 rounded-full bg-gradient-to-r from-[#F3D792] to-[#C89B48] px-5 py-2 text-xs font-bold text-[#090B1A] shadow-[0_0_20px_rgba(216,185,120,0.3)] transition hover:scale-[1.02]"
-                        >
-                          {breathRunning ? (
-                            <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                          {breathRunning ? 'Pause Breathing' : 'Resume Breathing'}
-                        </button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setBreathRunning((b) => !b)}
+                            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-gradient-to-r from-[#F3D792] to-[#C89B48] px-5 py-2 text-xs font-bold text-[#090B1A] shadow-[0_0_20px_rgba(216,185,120,0.3)] transition hover:scale-[1.02]"
+                          >
+                            {breathRunning ? (
+                              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            {breathRunning ? 'Pause Breathing' : 'Resume Breathing'}
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={voiceCuesOn}
+                            onClick={() => setVoiceCuesOn((v) => !v)}
+                            className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition ${
+                              voiceCuesOn
+                                ? 'border-[#D8B978] bg-[#D8B978]/20 text-[#EFE4C8]'
+                                : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                            }`}
+                          >
+                            {voiceCuesOn ? (
+                              <Volume2 className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+                            ) : (
+                              <VolumeX className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                            )}
+                            {voiceCuesOn ? 'Voice Cues On' : 'Voice Cues'}
+                          </button>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                          <span className="text-[11px] font-medium text-slate-400">
+                            Meditation audio:
+                          </span>
+                          <button
+                            type="button"
+                            aria-pressed={mixerLevels.bansuri > 0.02}
+                            onClick={() =>
+                              handleMixerChannel(
+                                'bansuri',
+                                mixerLevels.bansuri > 0.02 ? 0 : 0.7
+                              )
+                            }
+                            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                              mixerLevels.bansuri > 0.02
+                                ? 'border-[#D8B978] bg-[#D8B978]/20 text-[#EFE4C8]'
+                                : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                            }`}
+                          >
+                            <Music2 className="h-3 w-3 text-[#D8B978]" aria-hidden="true" />
+                            Bansuri Flute
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={mixerLevels.ambientPad > 0.02}
+                            onClick={() =>
+                              handleMixerChannel(
+                                'ambientPad',
+                                mixerLevels.ambientPad > 0.02 ? 0 : 0.7
+                              )
+                            }
+                            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                              mixerLevels.ambientPad > 0.02
+                                ? 'border-sky-300/70 bg-sky-400/15 text-sky-100'
+                                : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                            }`}
+                          >
+                            <Sparkles className="h-3 w-3 text-sky-300" aria-hidden="true" />
+                            Calm Pad
+                          </button>
+                        </div>
                       </div>
                     )}
 
                     {activity === 'ripple-meditation' && (
                       <div className="space-y-3.5 rounded-2xl border border-sky-400/20 bg-[#080B20]/65 p-4 sm:p-5">
-                        <p className="text-xs text-slate-300">
-                          Ripples sent this visit:{' '}
-                          <strong className="text-sky-300">{rippleKey - 1}</strong>
-                        </p>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs text-slate-300">
+                            Ripples sent this visit:{' '}
+                            <strong className="text-sky-300">{rippleKey - 1}</strong>
+                          </p>
+                          <button
+                            type="button"
+                            aria-pressed={rippleAudioOn}
+                            onClick={() => setRippleAudioOn((r) => !r)}
+                            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                              rippleAudioOn
+                                ? 'border-sky-300/70 bg-sky-400/15 text-sky-100'
+                                : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                            }`}
+                          >
+                            {rippleAudioOn ? (
+                              <Volume2 className="h-3 w-3 text-sky-300" aria-hidden="true" />
+                            ) : (
+                              <VolumeX className="h-3 w-3 text-slate-400" aria-hidden="true" />
+                            )}
+                            {rippleAudioOn ? 'Ripple Sound On' : 'Ripple Sound'}
+                          </button>
+                        </div>
                         <div className="flex flex-wrap gap-2">
                           <button
                             type="button"
-                            onClick={triggerRipple}
+                            onClick={() => triggerRipple(rippleAudioOn)}
                             className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-[#F3D792] to-[#C89B48] px-5 py-2 text-xs font-bold text-[#090B1A] shadow-[0_0_20px_rgba(56,189,248,0.28)] transition hover:scale-[1.02]"
                           >
                             <Waves className="h-4 w-4" aria-hidden="true" />
@@ -804,17 +912,18 @@ export function ShantiSanctuary() {
                     )}
 
                     {activity === 'sound-nature' && (
-                      <div className="space-y-3.5 rounded-2xl border border-white/10 bg-[#080B20]/65 p-4 sm:p-5">
+                      <div className="space-y-3 rounded-2xl border border-white/10 bg-[#080B20]/65 p-4">
                         <p className="text-xs text-slate-300">
-                          Multi-layer Bansuri &amp; Nature Mixer (muted until you adjust a layer):
+                          Bansuri, Calm Pad &amp; Nature Mixer (muted until you adjust a layer):
                         </p>
-                        <div className="space-y-2.5">
+                        <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
                           {(
                             [
+                              { id: 'bansuri', label: 'Bansuri Flute Meditation (6:06)' },
+                              { id: 'ambientPad', label: 'Cosmic Calm Pad (0:53)' },
                               { id: 'stream', label: 'Mountain Stream' },
                               { id: 'rain', label: 'Night Rain' },
                               { id: 'chimes', label: 'Temple Chimes' },
-                              { id: 'bansuri', label: 'Soft Bansuri Drone' },
                             ] as const
                           ).map((ch) => {
                             const val = mixerLevels[ch.id];
@@ -949,6 +1058,47 @@ export function ShantiSanctuary() {
                             className="inline-flex min-h-10 items-center rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-white/10"
                           >
                             Finish &amp; Save Moment
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                          <span className="text-[11px] font-medium text-slate-400">
+                            Pause audio:
+                          </span>
+                          <button
+                            type="button"
+                            aria-pressed={mixerLevels.ambientPad > 0.02}
+                            onClick={() =>
+                              handleMixerChannel(
+                                'ambientPad',
+                                mixerLevels.ambientPad > 0.02 ? 0 : 0.7
+                              )
+                            }
+                            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                              mixerLevels.ambientPad > 0.02
+                                ? 'border-[#D8B978] bg-[#D8B978]/20 text-[#EFE4C8]'
+                                : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                            }`}
+                          >
+                            <Music2 className="h-3 w-3 text-[#D8B978]" aria-hidden="true" />
+                            Calm Pad (0:53)
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={mixerLevels.bansuri > 0.02}
+                            onClick={() =>
+                              handleMixerChannel(
+                                'bansuri',
+                                mixerLevels.bansuri > 0.02 ? 0 : 0.7
+                              )
+                            }
+                            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                              mixerLevels.bansuri > 0.02
+                                ? 'border-[#D8B978] bg-[#D8B978]/20 text-[#EFE4C8]'
+                                : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                            }`}
+                          >
+                            <Music2 className="h-3 w-3 text-[#D8B978]" aria-hidden="true" />
+                            Bansuri Flute
                           </button>
                         </div>
                       </div>
