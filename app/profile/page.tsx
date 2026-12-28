@@ -6,13 +6,16 @@ import {
   ArrowLeft,
   Award,
   Check,
+  Cloud,
   Compass,
+  Download,
   Flame,
   Gem,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
   TreePine,
+  Upload,
   UserRound,
   Volume2,
 } from 'lucide-react';
@@ -20,6 +23,11 @@ import { useHydrated } from '@/components/games/useHydrated';
 import { FlowLink } from '@/components/layout/FlowLink';
 import { playCrystalChime, setMasterVolume } from '@/lib/audio/soundEffects';
 import { ISLANDS } from '@/lib/data/islands';
+import {
+  exportSanctuaryBackup,
+  importSanctuaryBackup,
+  isSupabaseConfigured,
+} from '@/lib/supabase/syncAdapter';
 import { getKalpavrikshaStage, useAppStore } from '@/store/useAppStore';
 import type { Difficulty, IslandSlug, UserSettings } from '@/types';
 
@@ -440,10 +448,63 @@ export default function ProfilePage() {
           </div>
 
           <div className="space-y-3 border-t border-white/10 pt-5">
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-              Session Storage
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                Session Storage &amp; Cross-Device Backup
+              </p>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#07091A]/70 px-2.5 py-0.5 text-[11px] text-slate-300">
+                <Cloud className="h-3 w-3 text-[#D8B978]" aria-hidden="true" />
+                {isSupabaseConfigured() ? 'Supabase Cloud Ready' : 'Local Device Mode'}
+              </span>
+            </div>
             <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const payload = exportSanctuaryBackup();
+                  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                    type: 'application/json',
+                  });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `yukti-sanctuary-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  setStatus('Sanctuary backup downloaded.');
+                }}
+                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#D8B978]/45 bg-[#D8B978]/12 px-4 py-2 text-xs font-semibold text-[#EFE4C8] transition hover:bg-[#D8B978]/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B978]/70"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                Export Backup (.json)
+              </button>
+
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-[#D8B978]/45 hover:bg-white/10 focus-within:ring-2 focus-within:ring-[#D8B978]/70">
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Restore Backup</span>
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const res = importSanctuaryBackup(String(reader.result ?? ''));
+                      if (res.ok) {
+                        void useAppStore.persist.rehydrate();
+                        setStatus('Sanctuary progress restored.');
+                      } else {
+                        setStatus(res.error ?? 'Could not restore backup.');
+                      }
+                    };
+                    reader.readAsText(file);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+
               {confirming ? (
                 <>
                   <button
@@ -452,7 +513,7 @@ export default function ProfilePage() {
                     onClick={() => {
                       reset();
                       setConfirming(false);
-                      setStatus('Demo data cleared.');
+                      setStatus('Demo data cleared across all activities.');
                     }}
                   >
                     Yes, erase progress and settings

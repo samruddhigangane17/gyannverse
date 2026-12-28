@@ -255,7 +255,14 @@ export const useAppStore = create<AppState>()(
           settings: { ...state.settings, ...patch },
         })),
 
-      resetDemoData: () =>
+      resetDemoData: () => {
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.removeItem('yukti-checkins');
+            localStorage.removeItem('yukti-checkin-skipped');
+            localStorage.removeItem('yukti-spark');
+          }
+        } catch {}
         set({
           crystals: 0,
           streakDays: 0,
@@ -268,7 +275,8 @@ export const useAppStore = create<AppState>()(
           mindfulnessSeconds: 0,
           achievements: INITIAL_ACHIEVEMENTS,
           settings: DEFAULT_SETTINGS,
-        }),
+        });
+      },
     }),
     {
       name: 'gyannverse-storage',

@@ -75,6 +75,7 @@ export default function FocusFinderGame({
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const { gridSize, targetsPerRound, rounds } = CONFIG[difficulty];
 
+  const [sessionSeed] = useState(() => Math.floor(Math.random() * 997));
   const [roundIndex, setRoundIndex] = useState(0);
   const [foundIds, setFoundIds] = useState<number[]>([]);
   const [missCount, setMissCount] = useState(0);
@@ -93,8 +94,13 @@ export default function FocusFinderGame({
   }, []);
 
   const board = useMemo(
-    () => buildRoundBoard(roundIndex + difficulty.length * 7, gridSize, targetsPerRound),
-    [roundIndex, difficulty, gridSize, targetsPerRound]
+    () =>
+      buildRoundBoard(
+        roundIndex + difficulty.length * 7 + sessionSeed,
+        gridSize,
+        targetsPerRound
+      ),
+    [roundIndex, difficulty, gridSize, targetsPerRound, sessionSeed]
   );
 
   function handleCellClick(cell: { id: number; glyph: GlyphDef; isTarget: boolean }) {

@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Html, OrbitControls } from '@react-three/drei';
+import { OrbitControls } from '@react-three/drei';
 import { useAppStore } from '@/store/useAppStore';
 
 const symbols = [
@@ -96,14 +96,19 @@ const flowerPositions: Position[] = [
   [-4.2,0,2.6],[4.2,0,2.6]
 ];
 
+function pseudoUnit(seed: number): number {
+  const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+  return x - Math.floor(x);
+}
+
 function Fireflies() {
   const ref = useRef<THREE.Points>(null);
   const seeds = useMemo(() => {
     const a = new Float32Array(240);
-    for (let i=0;i<80;i++) {
-      a[i*3] = (Math.random()-0.5)*12;
-      a[i*3+1] = 0.5+Math.random()*4;
-      a[i*3+2] = (Math.random()-0.5)*12;
+    for (let i = 0; i < 80; i++) {
+      a[i * 3] = (pseudoUnit(i * 3 + 1) - 0.5) * 12;
+      a[i * 3 + 1] = 0.5 + pseudoUnit(i * 3 + 2) * 4;
+      a[i * 3 + 2] = (pseudoUnit(i * 3 + 3) - 0.5) * 12;
     }
     return a;
   }, []);
@@ -268,24 +273,11 @@ function Stone({ card, position, active, wrong, onSelect }: {
 function GardenScene({ cards, selected, wrong, onSelect }: {
   cards: Card[]; selected: number[]; wrong: number[]; onSelect: (id: number) => void;
 }) {
-  const { scene } = useThree();
-
-  useEffect(() => {
-    const previousBackground = scene.background;
-    const previousFog = scene.fog;
-
-    scene.background = new THREE.Color('#073B2A');
-    scene.fog = new THREE.Fog('#073B2A', 12, 28);
-
-    return () => {
-      scene.background = previousBackground;
-      scene.fog = previousFog;
-    };
-  }, [scene]);
   return (
     <>
-
-<ambientLight intensity={1.1} />
+      <color attach="background" args={['#073B2A']} />
+      <fog attach="fog" args={['#073B2A', 12, 28]} />
+      <ambientLight intensity={1.1} />
       <Fireflies />
       <FloatingLeaves />
       <Butterfly offset={0} color="#ff6db6" />
@@ -320,14 +312,14 @@ function GardenScene({ cards, selected, wrong, onSelect }: {
 }
 
 export default function MemoryGarden3D() {
-  const [cards,setCards]=useState<Card[]>([]);
+  const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const [cards,setCards]=useState<Card[]>(() => makeCards());
   const [selected,setSelected]=useState<number[]>([]);
   const [wrong,setWrong]=useState<number[]>([]);
   const [moves,setMoves]=useState(0);
   const [matchedPairs,setMatchedPairs]=useState(0);
   const [reward,setReward]=useState<boolean|null>(null);
   const [showReward,setShowReward]=useState(false);
-  const [playing,setPlaying]=useState(false);
   const audioRef=useRef<HTMLAudioElement>(null);
   const startedAt=useRef(0);
   const saved=useRef(false);
@@ -337,24 +329,19 @@ export default function MemoryGarden3D() {
 
   useEffect(()=>{
     startedAt.current=Date.now();
-    if (audioRef.current) {
-  audioRef.current.volume = 0.35;
-  audioRef.current.loop = true;
-  void audioRef.current.play().catch(() => {});
-}
-    setCards(makeCards());
-    return ()=>{timers.current.forEach(clearTimeout);audioRef.current?.pause();};
-  },[]);
-
-  useEffect(()=>{
-    if(!completed || saved.current)return;
-    saved.current=true;
-    const accuracy=Math.min(100,Math.round(600/Math.max(moves,1)));
-    const durationSeconds=Math.max(1,Math.round((Date.now()-startedAt.current)/1000));
-    const result=useAppStore.getState().recordGameCompletion('memory-garden',{score:accuracy,accuracy,durationSeconds});
-    setReward(result.awardedCrystal);
-    setShowReward(true);
-  },[completed,moves]);
+    const audioEl = audioRef.current;
+    const activeTimers = timers.current;
+    if (audioEl) {
+      audioEl.volume = 0.35;
+      audioEl.loop = true;
+      if (soundEnabled) {
+        void audioEl.play().catch(() => {});
+      } else {
+        audioEl.pause();
+      }
+    }
+    return ()=>{activeTimers.forEach(clearTimeout);audioEl?.pause();};
+  },[soundEnabled]);
 
   function selectCard(id:number){
     if(locked.current || completed)return;
@@ -364,29 +351,31 @@ export default function MemoryGarden3D() {
     setSelected(next);
     if(next.length!==2)return;
     locked.current=true;
-    setMoves(m=>m+1);
+    const nextMoves = moves + 1;
+    setMoves(nextMoves);
     const first=cards.find(c=>c.id===next[0]);
     const second=cards.find(c=>c.id===next[1]);
     const match=first?.symbol===second?.symbol;
     if(!match)setWrong(next);
     const timer=setTimeout(()=>{
       if(match){
+        const nextMatched = matchedPairs + 1;
         setCards(prev=>prev.map(c=>next.includes(c.id)?{...c,matched:true}:c));
-        setMatchedPairs(p=>p+1);
+        setMatchedPairs(nextMatched);
+        if(nextMatched>=6 && !saved.current){
+          saved.current=true;
+          const accuracy=Math.min(100,Math.round(600/Math.max(nextMoves,1)));
+          const durationSeconds=Math.max(1,Math.round((Date.now()-startedAt.current)/1000));
+          const result=useAppStore.getState().recordGameCompletion('memory-garden',{score:accuracy,accuracy,durationSeconds});
+          setReward(result.awardedCrystal);
+          setShowReward(true);
+        }
       }
       setSelected([]);
       setWrong([]);
       locked.current=false;
     },match?450:850);
     timers.current.push(timer);
-  }
-
-  async function toggleMusic(){
-    const audio=audioRef.current;
-    if(!audio)return;
-    if(audio.paused){
-      try{await audio.play();setPlaying(true);}catch{setPlaying(false);}
-    }else{audio.pause();setPlaying(false);}
   }
 
   function restart(){
@@ -402,7 +391,7 @@ export default function MemoryGarden3D() {
   return (
     <section style={{minHeight:'100vh',padding:24,background:'radial-gradient(circle at top,#16A34A,#062D20)',color:'#fff8e5',fontFamily:'Georgia,serif'}}>
       <style>{`@keyframes gardenReward {from {transform:translateY(8px) scale(.92);opacity:0} to {transform:translateY(0) scale(1);opacity:1}} @keyframes gardenCrystal {0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-12px) rotate(8deg)}} @media(prefers-reduced-motion:reduce){.garden-reward,.garden-crystal{animation:none!important}}`}</style>
-      <audio ref={audioRef} src="/audio/memory-garden.mp3" loop preload="auto" onPause={()=>setPlaying(false)} onPlay={()=>setPlaying(true)} />
+      <audio ref={audioRef} src="/audio/memory-garden.mp3" loop preload="auto" />
       <div style={{maxWidth:1250,margin:'auto'}}>
         <p style={{color:'#F9D66D',letterSpacing:3}}>GYANNVERSE · PRITHVI ISLAND</p>
         <h1 style={{fontSize:'clamp(32px,5vw,58px)',margin:'8px 0'}}>Memory Garden</h1>

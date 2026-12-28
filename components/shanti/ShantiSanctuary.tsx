@@ -33,7 +33,11 @@ import {
   type ShantiMoodId,
 } from '@/lib/data/mahabharatSaar';
 import { useAppStore } from '@/store/useAppStore';
-import { AmbientNatureEngine, playRippleSound } from '@/lib/audio/soundEffects';
+import {
+  AmbientNatureEngine,
+  playCrystalChime,
+  playRippleSound,
+} from '@/lib/audio/soundEffects';
 
 const ShantiPondScene = dynamic(
   () => import('@/components/three/ShantiPondScene'),
@@ -165,9 +169,11 @@ function ActivityTabIcon({ id }: { id: ShantiActivityId }) {
 export function ShantiSanctuary() {
   const hydrated = useHydrated();
   const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
+  const untimedMode = useAppStore((s) => s.settings.untimedMode);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const recordShantiSession = useAppStore((s) => s.recordShantiSession);
   const reducedMotion = hydrated ? storedReducedMotion : false;
+  const isUntimed = hydrated && untimedMode;
 
   const [view, setView] = useState<'krishna' | 'pond'>('krishna');
   const [selectedMood, setSelectedMood] = useState<ShantiMoodId | null>(null);
@@ -179,6 +185,7 @@ export function ShantiSanctuary() {
   const [observationIdx, setObservationIdx] = useState(0);
   const [reflectionNote, setReflectionNote] = useState('');
   const [pauseSecondsLeft, setPauseSecondsLeft] = useState(60);
+  const [openPauseSeconds, setOpenPauseSeconds] = useState(0);
   const [pauseRunning, setPauseRunning] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 
@@ -209,6 +216,10 @@ export function ShantiSanctuary() {
   useEffect(() => {
     if (!pauseRunning) return;
     const id = window.setInterval(() => {
+      if (isUntimed) {
+        setOpenPauseSeconds((prev) => prev + 1);
+        return;
+      }
       setPauseSecondsLeft((prev) => {
         if (prev <= 1) {
           setPauseRunning(false);
@@ -220,7 +231,7 @@ export function ShantiSanctuary() {
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [pauseRunning, recordShantiSession]);
+  }, [pauseRunning, isUntimed, recordShantiSession]);
 
   useEffect(() => {
     return () => {
@@ -260,15 +271,19 @@ export function ShantiSanctuary() {
     setBreathRunning(false);
     setPauseRunning(false);
     setPauseSecondsLeft(60);
+    setOpenPauseSeconds(0);
     audioEngineRef.current?.stop();
     setNatureMode('off');
     setStatusMessage('All Shanti Sthal timers and audio stopped.');
   }
 
   function handleCompletePauseEarly() {
-    const elapsed = Math.max(5, 60 - pauseSecondsLeft);
+    const elapsed = isUntimed
+      ? Math.max(5, openPauseSeconds)
+      : Math.max(5, 60 - pauseSecondsLeft);
     setPauseRunning(false);
     setPauseSecondsLeft(60);
+    setOpenPauseSeconds(0);
     recordShantiSession(elapsed);
     setStatusMessage('Mindful moment saved. Return whenever you like.');
   }
@@ -748,14 +763,27 @@ export function ShantiSanctuary() {
                           Ripples sent this visit:{' '}
                           <strong className="text-sky-300">{rippleKey - 1}</strong>
                         </p>
-                        <button
-                          type="button"
-                          onClick={triggerRipple}
-                          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-[#F3D792] to-[#C89B48] px-5 py-2 text-xs font-bold text-[#090B1A] shadow-[0_0_20px_rgba(56,189,248,0.28)] transition hover:scale-[1.02]"
-                        >
-                          <Waves className="h-4 w-4" aria-hidden="true" />
-                          Send Gentle Ripple
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={triggerRipple}
+                            className="inline-flex min-h-11 items-center gap-2 rounded-full bg-gradient-to-r from-[#F3D792] to-[#C89B48] px-5 py-2 text-xs font-bold text-[#090B1A] shadow-[0_0_20px_rgba(56,189,248,0.28)] transition hover:scale-[1.02]"
+                          >
+                            <Waves className="h-4 w-4" aria-hidden="true" />
+                            Send Gentle Ripple
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              recordShantiSession(Math.max(30, (rippleKey - 1) * 10));
+                              playCrystalChime(soundEnabled);
+                              setStatusMessage('Ripple meditation logged to your journey.');
+                            }}
+                            className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-slate-200 hover:bg-white/10"
+                          >
+                            Finish &amp; Save Moment
+                          </button>
+                        </div>
                       </div>
                     )}
 
@@ -786,6 +814,17 @@ export function ShantiSanctuary() {
                             </button>
                           ))}
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            recordShantiSession(60);
+                            playCrystalChime(soundEnabled);
+                            setStatusMessage('Soundscape pause logged to your journey.');
+                          }}
+                          className="inline-flex min-h-10 items-center rounded-full border border-[#D8B978]/45 bg-[#D8B978]/12 px-4 py-1.5 text-xs font-semibold text-[#EFE4C8] transition hover:bg-[#D8B978]/22"
+                        >
+                          Log Listening Session
+                        </button>
                       </div>
                     )}
 
@@ -828,11 +867,18 @@ export function ShantiSanctuary() {
 
                     {activity === 'one-minute-pause' && (
                       <div className="space-y-3.5 rounded-2xl border border-purple-400/25 bg-[#080B20]/65 p-4 sm:p-5">
-                        <div className="flex items-center gap-3">
-                          <Timer className="h-5 w-5 text-purple-300" aria-hidden="true" />
-                          <span className="font-mono text-2xl font-bold text-white">
-                            {pauseSecondsLeft}s
-                          </span>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-3">
+                            <Timer className="h-5 w-5 text-purple-300" aria-hidden="true" />
+                            <span className="font-mono text-2xl font-bold text-white">
+                              {isUntimed ? `${openPauseSeconds}s` : `${pauseSecondsLeft}s`}
+                            </span>
+                          </div>
+                          {isUntimed ? (
+                            <span className="rounded-full border border-[#D8B978]/45 bg-[#D8B978]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#EFE4C8]">
+                              Untimed Calm Pause
+                            </span>
+                          ) : null}
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -840,7 +886,11 @@ export function ShantiSanctuary() {
                             onClick={() => setPauseRunning((r) => !r)}
                             className="inline-flex min-h-10 items-center gap-2 rounded-full bg-gradient-to-r from-[#F3D792] to-[#C89B48] px-4 py-2 text-xs font-bold text-[#090B1A]"
                           >
-                            {pauseRunning ? 'Pause Timer' : 'Start One-Minute Pause'}
+                            {pauseRunning
+                              ? 'Pause Timer'
+                              : isUntimed
+                              ? 'Start Open Pause'
+                              : 'Start One-Minute Pause'}
                           </button>
                           <button
                             type="button"
