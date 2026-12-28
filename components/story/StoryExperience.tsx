@@ -93,7 +93,7 @@ const ISLAND_CLUSTER: IslandPlacement[] = [
     element: 'Fire',
     skill: 'Logic & Clarity',
     accentHex: '#FB923C',
-    className: 'top-[56%] left-[37%] z-20 w-[28%] sm:left-[36%] sm:w-[28.5%]',
+    className: 'top-[60%] left-[37%] z-20 w-[26%] sm:top-[61%] sm:left-[36.5%] sm:w-[26.5%]',
     delay: 1.94,
   },
   {
@@ -220,17 +220,17 @@ export function StoryExperience() {
       }
 
       if (heroTextRef.current) {
-        const hFade = 1 - mapSegment(p, 0.06, 0.3);
-        const hY = reducedMotion ? 0 : lerpRange(0, -28, mapSegment(p, 0.04, 0.34));
+        const hFade = 1 - mapSegment(p, 0.04, 0.22);
+        const hY = reducedMotion ? 0 : lerpRange(0, -28, mapSegment(p, 0.03, 0.24));
         heroTextRef.current.style.opacity = `${hFade}`;
         heroTextRef.current.style.transform = `translate3d(0, ${hY}px, 0)`;
         heroTextRef.current.style.pointerEvents = hFade < 0.2 ? 'none' : 'auto';
       }
 
-      // 4. Narrative Deck glides smoothly into place (24% -> 82%)
+      // 4. Narrative Deck glides smoothly into place (16% -> 88%) with crisp full opacity during Chapters II–III
       if (narrativeDeckRef.current) {
-        const inAlpha = mapSegment(p, 0.24, 0.36);
-        const outAlpha = 1 - mapSegment(p, 0.74, 0.84);
+        const inAlpha = mapSegment(p, 0.16, 0.25);
+        const outAlpha = 1 - mapSegment(p, 0.84, 0.94);
         const deckOpacity = clamp01(inAlpha * outAlpha);
         const deckY = reducedMotion ? 0 : lerpRange(24, 0, inAlpha);
         narrativeDeckRef.current.style.opacity = `${deckOpacity}`;
@@ -599,7 +599,7 @@ export function StoryExperience() {
               ref={narrativeDeckRef}
               className="pointer-events-none absolute inset-x-0 bottom-0 z-20 mx-auto max-w-md opacity-0 will-change-transform lg:inset-x-auto lg:bottom-8 lg:left-0 lg:max-w-[390px]"
             >
-              <div className="yukti-hud-frame yukti-glass rounded-3xl p-5 shadow-2xl sm:p-6">
+              <div className="yukti-hud-frame rounded-3xl border border-[#D8B978]/45 bg-[#07091D]/92 p-5 shadow-[0_24px_64px_rgba(3,5,18,0.92)] backdrop-blur-xl sm:p-6">
                 <span className="yukti-hud-corner yukti-hud-corner-tl" aria-hidden="true" />
                 <span className="yukti-hud-corner yukti-hud-corner-tr" aria-hidden="true" />
                 <span className="yukti-hud-corner yukti-hud-corner-bl" aria-hidden="true" />
@@ -726,7 +726,7 @@ export function StoryExperience() {
                 delay: reducedMotion ? 0 : 1.3,
                 ease: [0.22, 1, 0.36, 1],
               }}
-              className="absolute top-[2%] left-[25%] w-[52%] sm:top-[0%] sm:left-[26%] sm:w-[49%]"
+              className="absolute top-[-1%] left-[28%] w-[45%] sm:top-[-2%] sm:left-[28%] sm:w-[44%]"
             >
               <div
                 aria-hidden="true"

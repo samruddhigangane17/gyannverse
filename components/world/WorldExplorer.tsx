@@ -161,7 +161,7 @@ export function WorldExplorer() {
       </div>
 
       {/* Top HUD Bar: Compact Realm Progress (left) + Hover Whisper or Return CTA */}
-      <div className="pointer-events-none relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 pt-40 sm:px-6 sm:pt-32 md:pt-20">
+      <div className="pointer-events-none relative z-10 flex flex-wrap items-center justify-between gap-3 px-4 pt-28 sm:px-6 sm:pt-20">
         <button
           type="button"
           onClick={() => handleSelectTarget('kalpavriksha')}
@@ -410,9 +410,9 @@ export function WorldExplorer() {
       {/* Bottom-center organized dock (Kalpavriksha + 5 Realms) */}
       <nav
         aria-label="Island selector"
-        className="absolute inset-x-0 bottom-3 z-10 mx-auto flex max-w-2xl flex-wrap items-center justify-center gap-1.5 px-3 sm:bottom-5 sm:gap-2"
+        className="absolute inset-x-0 bottom-3 z-10 mx-auto flex max-w-2xl items-center justify-center px-2.5 sm:bottom-5 sm:px-3"
       >
-        <div className="yukti-glass flex flex-wrap items-center justify-center gap-1 rounded-full px-2.5 py-1.5 sm:gap-1.5 sm:px-3.5">
+        <div className="yukti-glass flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl px-2 py-1.5 sm:flex-nowrap sm:gap-1.5 sm:rounded-full sm:px-3.5">
           {ISLANDS.map((island) => {
             const isSelected = selectedTarget === island.slug;
             const isHovered = !selectedTarget && hoveredTarget === island.slug;
@@ -430,7 +430,7 @@ export function WorldExplorer() {
                 onMouseEnter={() => handleHoverTarget(island.slug)}
                 onMouseLeave={() => handleHoverTarget(null)}
                 aria-pressed={isSelected}
-                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold transition sm:min-h-9 sm:text-xs ${
                   isSelected
                     ? 'bg-[#D8B978] text-[#090B1A] shadow-[0_0_14px_rgba(216,185,120,0.45)]'
                     : isHovered
@@ -439,7 +439,7 @@ export function WorldExplorer() {
                 }`}
               >
                 <span
-                  className="h-2.5 w-2.5 rounded-full"
+                  className="h-2 w-2 rounded-full sm:h-2.5 sm:w-2.5"
                   style={{
                     backgroundColor: isSelected ? '#090B1A' : island.accentHex,
                   }}
@@ -464,14 +464,14 @@ export function WorldExplorer() {
             onMouseEnter={() => handleHoverTarget('kalpavriksha')}
             onMouseLeave={() => handleHoverTarget(null)}
             aria-pressed={selectedTarget === 'kalpavriksha'}
-            className={`inline-flex min-h-9 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+            className={`inline-flex min-h-8 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold transition sm:min-h-9 sm:text-xs ${
               selectedTarget === 'kalpavriksha'
                 ? 'bg-[#D8B978] text-[#090B1A]'
                 : 'text-[#EFE4C8] hover:bg-white/10'
             }`}
           >
             <TreePine className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Kalpavriksha</span>
+            <span>Kalpavriksha</span>
           </button>
         </div>
       </nav>

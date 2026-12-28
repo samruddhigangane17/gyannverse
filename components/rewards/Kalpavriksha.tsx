@@ -49,12 +49,22 @@ export function Kalpavriksha({ compact = false }: { compact?: boolean }) {
       </div>
 
       {/* Top Stage Pill */}
-      <div className="relative z-10 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#D8B978]/45 bg-[#090B1A]/75 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#EFE4C8] backdrop-blur-md">
-          <Sparkles className="h-3 w-3 text-[#D8B978]" aria-hidden="true" />
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-1.5">
+        <span
+          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#D8B978]/45 bg-[#090B1A]/75 font-semibold uppercase text-[#EFE4C8] backdrop-blur-md ${
+            compact
+              ? 'px-2.5 py-0.5 text-[10px] tracking-[0.14em]'
+              : 'px-3 py-1 text-[11px] tracking-[0.2em]'
+          }`}
+        >
+          <Sparkles className="h-3 w-3 shrink-0 text-[#D8B978]" aria-hidden="true" />
           Kalpavriksha · Stage {stage}/5
         </span>
-        <span className="rounded-full border border-white/15 bg-[#090B1A]/70 px-2.5 py-0.5 text-[11px] font-medium text-slate-300 backdrop-blur">
+        <span
+          className={`whitespace-nowrap rounded-full border border-white/15 bg-[#090B1A]/70 font-medium text-slate-300 backdrop-blur ${
+            compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]'
+          }`}
+        >
           {hydrated ? crystals : 0}/5 Crystals
         </span>
       </div>

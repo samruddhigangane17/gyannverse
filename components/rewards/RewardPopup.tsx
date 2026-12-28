@@ -29,13 +29,13 @@ export default function RewardPopup({
         initial={reducedMotion ? false : { opacity: 0, scale: 0.9, y: 18 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="relative flex w-full max-w-lg flex-col items-center gap-4 rounded-3xl border border-[#D8B978]/40 bg-gradient-to-b from-[#211C3B] to-[#111126] p-6 text-center text-white shadow-[0_0_60px_rgba(216,185,120,0.25)] sm:p-8"
+        className="relative flex w-full max-w-2xl flex-col items-center gap-4 rounded-3xl border border-[#D8B978]/40 bg-gradient-to-b from-[#211C3B] to-[#111126] p-6 text-center text-white shadow-[0_0_60px_rgba(216,185,120,0.25)] sm:p-8"
       >
         <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#D8B978]">
           {awarded ? 'Element Crystal Awakened' : 'Activity Completed'}
         </p>
 
-        <div className="grid w-full items-center gap-4 sm:grid-cols-2">
+        <div className="grid w-full items-stretch gap-4 sm:grid-cols-[0.9fr_1.15fr]">
           <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#111126]/60 p-4">
             <Crystal size={110} colorHex={colorHex} />
             <span className="text-sm font-semibold text-white">
