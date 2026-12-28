@@ -124,11 +124,10 @@ export function CinematicLanding() {
             style={{ animationDelay: '1.6s' }}
           />
 
-          {/* Clickable Emblem & Masked Gold Sheen */}
-          <button
-            type="button"
+          {/* Clickable Visual Emblem & Masked Gold Sheen (CTA button below is the single keyboard/SR focus trigger) */}
+          <div
             onClick={handleEnterYukti}
-            aria-label="Enter Yukti universe"
+            aria-hidden="true"
             className="group relative block w-full cursor-pointer rounded-3xl"
           >
             <Image
@@ -142,7 +141,6 @@ export function CinematicLanding() {
 
             {/* Soft masked light sweep across the golden wordmark */}
             <span
-              aria-hidden="true"
               className="yukti-emblem-mask pointer-events-none absolute inset-0 overflow-hidden"
             >
               <span
@@ -151,7 +149,7 @@ export function CinematicLanding() {
                 } ${motionPaused ? 'yukti-motion-paused' : ''}`}
               />
             </span>
-          </button>
+          </div>
         </div>
 
         {/* Single Minimal Enter Trigger */}

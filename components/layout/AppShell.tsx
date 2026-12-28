@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Flame, Gem, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
+import { setMasterVolume } from '@/lib/audio/soundEffects';
 import { useAppStore } from '@/store/useAppStore';
 import { RouteFlowProvider, useRouteFlow } from './RouteFlowProvider';
 
@@ -22,21 +23,27 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const crystals = useAppStore((s) => s.crystals);
   const streakDays = useAppStore((s) => s.streakDays);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const soundVolume = useAppStore((s) => s.settings.soundVolume ?? 0.7);
   const updateSettings = useAppStore((s) => s.updateSettings);
+
+  useEffect(() => {
+    setMasterVolume(soundVolume);
+  }, [soundVolume]);
 
   const isLanding = pathname === '/';
   const isStory = pathname === '/story';
   const hideDefaultHeader = isLanding || isStory;
   const isWorld = pathname === '/world';
   const isShanti = pathname === '/shanti';
-  const isImmersiveRoute = isLanding || isStory || isWorld || isShanti;
+  const isIsland = pathname.startsWith('/island/');
+  const isImmersiveRoute = isLanding || isStory || isWorld || isShanti || isIsland;
 
   return (
     <div className="min-h-screen flex flex-col yukti-sky text-slate-100">
       {!hideDefaultHeader && (
         <header
           className={
-            isWorld || isShanti
+            isWorld || isShanti || isIsland
               ? 'fixed top-0 inset-x-0 z-40 bg-gradient-to-b from-[#090B1A]/75 to-transparent'
               : 'sticky top-0 z-40 border-b border-[#9386B8]/20 bg-[#090B1A]/75 backdrop-blur-xl'
           }

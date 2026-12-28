@@ -16,9 +16,12 @@ import { GAMES } from '@/lib/data/islands';
 
 const DEFAULT_SETTINGS: UserSettings = {
   soundEnabled: false, // Accessibility rule: sound off by default
+  soundVolume: 0.7,
   difficulty: 'easy',
   reducedMotion: false,
   untimedMode: false,
+  seekerName: '',
+  guardianElement: undefined,
 };
 
 const INITIAL_ACHIEVEMENTS: Achievement[] = [

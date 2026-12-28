@@ -63,9 +63,12 @@ export interface SessionRecord {
 
 export interface UserSettings {
   soundEnabled: boolean;
+  soundVolume?: number;
   difficulty: Difficulty;
   reducedMotion: boolean;
   untimedMode: boolean;
+  seekerName?: string;
+  guardianElement?: IslandSlug;
 }
 
 export type AchievementId =

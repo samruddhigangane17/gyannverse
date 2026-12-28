@@ -1,6 +1,15 @@
 'use client';
 
 let sharedCtx: AudioContext | null = null;
+let masterVolume = 0.7;
+
+export function setMasterVolume(volume: number) {
+  masterVolume = Math.max(0, Math.min(1, volume));
+}
+
+export function getMasterVolume(): number {
+  return masterVolume;
+}
 
 function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
@@ -25,17 +34,18 @@ export function playTone(
   type: OscillatorType = 'sine',
   enabled = true
 ) {
-  if (!enabled) return;
+  if (!enabled || masterVolume <= 0.01) return;
   const ctx = getAudioContext();
   if (!ctx) return;
 
+  const scaledVol = Math.max(0.0002, volume * masterVolume);
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(frequency, now);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(scaledVol, now + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   osc.connect(gain);
