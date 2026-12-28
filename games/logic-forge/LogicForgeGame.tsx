@@ -1,10 +1,13 @@
 'use client';
 import { useState } from 'react';
+import { playTone } from '@/lib/audio/soundEffects';
+import { useAppStore } from '@/store/useAppStore';
 import type { GameProps } from '@/types';
 import { card, primary, secondary } from '@/components/games/styles';
 import { PUZZLES } from './puzzles';
 
 export default function LogicForgeGame({ difficulty, onComplete, onExit }: GameProps) {
+  const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const puzzles = PUZZLES[difficulty];
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -16,7 +19,12 @@ export default function LogicForgeGame({ difficulty, onComplete, onExit }: GameP
   const choose = (option: string) => {
     if (picked !== null) return;
     setPicked(option);
-    if (option === puzzle.answer) setCorrect((n) => n + 1);
+    if (option === puzzle.answer) {
+      setCorrect((n) => n + 1);
+      playTone(587.33, 0.24, 0.045, 'triangle', soundEnabled);
+    } else {
+      playTone(261.63, 0.18, 0.03, 'sine', soundEnabled);
+    }
   };
 
   const next = () => {
@@ -37,13 +45,29 @@ export default function LogicForgeGame({ difficulty, onComplete, onExit }: GameP
       <p className="text-sm text-slate-400">Puzzle {index + 1} of {puzzles.length}</p>
       <h2 className="text-xl text-white">{puzzle.question}</h2>
       <div className="flex flex-col gap-2">
-        {puzzle.options.map((option) => (
-          <button key={option} type="button" aria-disabled={picked !== null} className={secondary} onClick={() => choose(option)}>
-            {option}
-            {picked !== null && option === puzzle.answer && ' ✓'}
-            {picked === option && option !== puzzle.answer && ' (your pick)'}
-          </button>
-        ))}
+        {puzzle.options.map((option) => {
+          const isCorrectOption = picked !== null && option === puzzle.answer;
+          const isWrongPick = picked === option && option !== puzzle.answer;
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-disabled={picked !== null}
+              className={`${secondary} flex items-center justify-between text-left transition-all duration-200 ${
+                isCorrectOption
+                  ? 'border-emerald-400/75 bg-emerald-950/50 text-emerald-100 shadow-[0_0_18px_rgba(52,211,153,0.2)] scale-[1.01]'
+                  : isWrongPick
+                  ? 'border-rose-400/60 bg-rose-950/40 text-rose-100'
+                  : ''
+              }`}
+              onClick={() => choose(option)}
+            >
+              <span>{option}</span>
+              {isCorrectOption ? <span className="font-bold text-emerald-300">✓</span> : null}
+              {isWrongPick ? <span className="text-xs text-rose-300">(your pick)</span> : null}
+            </button>
+          );
+        })}
       </div>
       <p aria-live="polite" className="text-slate-300">
         {picked !== null && `${picked === puzzle.answer ? 'Correct.' : 'Not quite.'} ${puzzle.explain}`}

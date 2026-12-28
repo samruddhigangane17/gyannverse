@@ -131,3 +131,80 @@ export class AmbientNatureEngine {
     this.gain = null;
   }
 }
+
+class CosmicPadEngine {
+  private oscs: OscillatorNode[] = [];
+  private gain: GainNode | null = null;
+  private filter: BiquadFilterNode | null = null;
+  private active = false;
+
+  start() {
+    if (this.active) {
+      this.updateVolume();
+      return;
+    }
+    const ctx = getAudioContext();
+    if (!ctx) return;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 340;
+
+    const gain = ctx.createGain();
+    const targetGain = Math.max(0.002, 0.032 * masterVolume);
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(targetGain, ctx.currentTime + 1.4);
+
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    // Warm, calm cosmic chord (C3, G3, D4, E4)
+    const freqs = [130.81, 196.0, 293.66, 329.63];
+    const oscs = freqs.map((freq, idx) => {
+      const osc = ctx.createOscillator();
+      osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+      osc.frequency.value = freq;
+      osc.detune.value = (idx - 1.5) * 4;
+      osc.connect(filter);
+      osc.start();
+      return osc;
+    });
+
+    this.oscs = oscs;
+    this.filter = filter;
+    this.gain = gain;
+    this.active = true;
+  }
+
+  updateVolume() {
+    if (!this.active || !this.gain || !sharedCtx) return;
+    const target = Math.max(0.001, 0.032 * masterVolume);
+    this.gain.gain.setTargetAtTime(target, sharedCtx.currentTime, 0.12);
+  }
+
+  stop() {
+    if (!this.active) return;
+    this.active = false;
+    for (const osc of this.oscs) {
+      try {
+        osc.stop();
+      } catch {}
+      osc.disconnect();
+    }
+    this.filter?.disconnect();
+    this.gain?.disconnect();
+    this.oscs = [];
+    this.filter = null;
+    this.gain = null;
+  }
+}
+
+const sharedCosmicPad = new CosmicPadEngine();
+
+export function syncCosmicPad(shouldPlay: boolean) {
+  if (shouldPlay) {
+    sharedCosmicPad.start();
+  } else {
+    sharedCosmicPad.stop();
+  }
+}

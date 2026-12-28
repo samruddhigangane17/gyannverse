@@ -2,12 +2,21 @@
 
 import { useState, type ComponentType } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, Compass, Gamepad2, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  Compass,
+  Gamepad2,
+  RotateCcw,
+  Sparkles,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { EmotionCheckIn } from '@/components/krishna/EmotionCheckIn';
 import { KrishnaGuide } from '@/components/krishna/KrishnaGuide';
 import { FlowLink } from '@/components/layout/FlowLink';
 import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
 import RewardPopup from '@/components/rewards/RewardPopup';
+import { RealmGameBackdrop } from './RealmGameBackdrop';
 import CosmicShapesGame from '@/games/cosmic-shapes/CosmicShapesGame';
 import { EmotionMatchGame } from '@/games/emotion-match';
 import FocusFinderGame from '@/games/focus-finder/FocusFinderGame';
@@ -41,6 +50,7 @@ export function GameShell({ game }: { game: GameMeta }) {
   const saved = useAppStore((s) => s.settings.difficulty);
   const reducedMotion = useAppStore((s) => s.settings.reducedMotion);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const updateSettings = useAppStore((s) => s.updateSettings);
   const record = useAppStore((s) => s.recordGameCompletion);
 
   const [picked, setPicked] = useState<Difficulty | null>(null);
@@ -85,7 +95,16 @@ export function GameShell({ game }: { game: GameMeta }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="relative space-y-6">
+      {island ? (
+        <RealmGameBackdrop
+          slug={island.slug}
+          accentHex={island.accentHex}
+          secondaryHex={island.secondaryHex}
+          reducedMotion={reducedMotion}
+        />
+      ) : null}
+
       {showRewardModal && result ? (
         <RewardPopup
           awarded={result.crystal}
@@ -95,27 +114,45 @@ export function GameShell({ game }: { game: GameMeta }) {
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
         <FlowLink
           href={`/island/${game.islandSlug}`}
           flowLabel={`Returning to ${island?.name ?? 'Sanctuary'}`}
           accentHex={island?.accentHex}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-[#D8B978]/45 hover:bg-white/10 hover:text-white"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-white/15 bg-[#090B1A]/75 px-4 py-1.5 text-xs font-semibold text-slate-200 backdrop-blur-md transition hover:border-[#D8B978]/45 hover:bg-white/10 hover:text-white"
         >
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to {island?.name ?? 'Island'}
         </FlowLink>
-        {island ? (
-          <span
-            className="rounded-full px-3.5 py-1 text-xs font-semibold text-[#090B1A]"
-            style={{ backgroundColor: island.accentHex }}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
+            aria-label={soundEnabled ? 'Mute game sound' : 'Enable game sound'}
+            aria-pressed={soundEnabled}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-[#090B1A]/75 px-3 py-1 text-xs font-medium text-slate-200 backdrop-blur-md transition hover:border-[#D8B978]/50 hover:text-white"
           >
-            {island.name} · {island.elementLabel}
-          </span>
-        ) : null}
+            {soundEnabled ? (
+              <Volume2 className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+            ) : (
+              <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">
+              {soundEnabled ? 'Sound On' : 'Muted'}
+            </span>
+          </button>
+          {island ? (
+            <span
+              className="rounded-full px-3.5 py-1 text-xs font-semibold text-[#090B1A]"
+              style={{ backgroundColor: island.accentHex }}
+            >
+              {island.name} · {island.elementLabel}
+            </span>
+          ) : null}
+        </div>
       </div>
 
-      <header className="space-y-1">
+      <header className="relative z-10 space-y-1">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#D8B978]">
           {game.cognitiveFocus}
         </p>
@@ -125,7 +162,8 @@ export function GameShell({ game }: { game: GameMeta }) {
         <p className="text-sm text-slate-300">{game.tagline}</p>
       </header>
 
-      <AnimatePresence mode="wait">
+      <div className="relative z-10">
+        <AnimatePresence mode="wait">
         {phase === 'intro' ? (
           <motion.div
             key="phase-intro"
@@ -199,7 +237,23 @@ export function GameShell({ game }: { game: GameMeta }) {
             transition={{ duration: 0.28 }}
             className="space-y-6"
           >
-            <Game difficulty={difficulty} onComplete={complete} onExit={exit} />
+            <div
+              className="yukti-hud-frame rounded-3xl border bg-[#07091B]/72 p-3 backdrop-blur-xl sm:p-5"
+              style={
+                island
+                  ? {
+                      borderColor: `${island.accentHex}38`,
+                      boxShadow: `0 22px 54px rgba(3,5,20,0.68), 0 0 42px ${island.accentHex}14`,
+                    }
+                  : undefined
+              }
+            >
+              <span className="yukti-hud-corner yukti-hud-corner-tl" aria-hidden="true" />
+              <span className="yukti-hud-corner yukti-hud-corner-tr" aria-hidden="true" />
+              <span className="yukti-hud-corner yukti-hud-corner-bl" aria-hidden="true" />
+              <span className="yukti-hud-corner yukti-hud-corner-br" aria-hidden="true" />
+              <Game difficulty={difficulty} onComplete={complete} onExit={exit} />
+            </div>
             <KrishnaGuide
               message="Take your time. There is no rush."
               hint={
@@ -290,6 +344,7 @@ export function GameShell({ game }: { game: GameMeta }) {
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

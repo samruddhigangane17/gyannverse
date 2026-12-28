@@ -20,6 +20,7 @@ import {
 import { ISLANDS } from '@/lib/data/islands';
 import { useHydrated } from '@/components/games/useHydrated';
 import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
+import { syncCosmicPad } from '@/lib/audio/soundEffects';
 import { useAppStore } from '@/store/useAppStore';
 import type { IslandSlug } from '@/types';
 
@@ -168,6 +169,11 @@ export function StoryExperience() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
+
+  useEffect(() => {
+    syncCosmicPad(hydrated && soundEnabled);
+    return () => syncCosmicPad(false);
+  }, [hydrated, soundEnabled]);
 
   // Incursion-style rAF smoothed scroll choreography engine
   useEffect(() => {
