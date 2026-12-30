@@ -1,126 +1,137 @@
-# Gyannverse
+# YUKTI — *The Universe Within You* (`Gyannverse`)
 
-Interactive wellbeing & cognitive exploration world built with Next.js (App Router), React, TypeScript, Tailwind CSS, Zustand, Framer Motion, Recharts, and Lucide React.
+[![Live Demo](https://img.shields.io/badge/Live%20App-gyannverse.vercel.app-D8B978?style=for-the-badge)](https://gyannverse.vercel.app)
+[![GitHub Repository](https://img.shields.io/badge/GitHub-samruddhigangane17%2Fgyannverse-1e1b4b?style=for-the-badge&logo=github)](https://github.com/samruddhigangane17/gyannverse)
 
-## Getting Started (For All Team Members)
+**Live Deployment:** https://gyannverse.vercel.app  
+**Source Repository:** https://github.com/samruddhigangane17/gyannverse
+
+**YUKTI** (*Gyannverse*) is a mythology-inspired interactive 3D web universe designed to nurture cognitive clarity, logical thinking, creativity, sustained attention, emotional awareness, and mindfulness through calm mini-games and reflective practices rooted in the **Panch Tatva** (the five elements of nature).
+
+> **Tagline:** *"THE UNIVERSE WITHIN YOU"*
+
+---
+
+## Core Experience & Features
+
+- **Cinematic Entrance & Story Flow (`/`, `/story`)**: Cosmic particle emblem opening, skippable scroll-driven narrative introduction to the five elements, Krishna silhouette, and seamless transition into the universe.
+- **Interactive Five-Island 3D Universe (`/world`)**: Five floating elemental realms surrounding the golden **Kalpavriksha** tree, complete with interactive hover/focus zoom, daily quest highlighting (`Today's Elemental Quest`), keyboard navigation (`1–5`, `Arrow` keys, `K`), and a link to the Lore Codex.
+- **Five Cognitive Mini-Games (`/island/[slug]` & `/play/[gameId]`)**:
+  - **Prithvi (Earth) — Memory Garden** (`memory-garden`): Pattern and sequence recall challenge with randomized replay boards and full arrow-key/Enter navigation.
+  - **Jal (Water) — Emotion Match** (`emotion-match`): Empathetic reflection scenarios exploring everyday emotions and thoughtful responses.
+  - **Agni (Fire) — Logic Forge** (`logic-forge`): Calm, step-by-step pattern and reasoning puzzles.
+  - **Vayu (Air) — Focus Finder** (`focus-finder`): Distraction-resilient attention scanning with full keyboard navigation.
+  - **Akash (Space) — Cosmic Shapes** (`cosmic-shapes`): Spatial alignment and constellation rotation puzzles with keyboard rotation/alignment controls.
+- **Shanti Sthal — Mindfulness Sanctuary (`/shanti`)**: Two-stage 3D moonlight lotus sanctuary featuring **Krishna's Guidance & Mahabharat Saar** mood reflections plus five calming activities:
+  - *Breathe with Lotus* (guided pacing + optional spoken **Voice Breath Cues** + Bansuri Flute / Calm Pad audio toggles)
+  - *Ripple Meditation* (interactive water ripples with authentic water ripple sound effect)
+  - *Sound of Nature* (multi-layer mixer: **Bansuri Flute Meditation**, **Cosmic Calm Pad**, **Mountain Stream**, **Night Rain**, and **Temple Chimes**)
+  - *Mindful Observation* (sanctuary prompts + local, unsaved gratitude reflection)
+  - *Calm Pause (1–5m)* (1, 2, or 5-minute breath anchor or untimed open pause with completion logging)
+  - *Meta-Awareness Drill* (30-minute deep study/reading timer with 5-minute check-in chimes: *"Was my mind wandering?"*)
+- **Science-Backed Focus Guide (`/focus-guide`)**: Interactive companion lab covering aerobic movement, 7–8h rest, single-tasking readiness checks, five neural exercises connected to YUKTI realms, a 30-second **Detailed Visualization Studio**, and single-task focus anchor launcher.
+- **Krishna Wisdom Companion (`KrishnaMentorDrawer`)**: Slide-over mentor drawer accessible across `/world`, `/island/[slug]`, and `/shanti` offering **Daily Shloka + Modern Takeaway**, **Realm Lore**, **Game Hints**, and non-intrusive mood guidance.
+- **Panch Tatva Lore Codex (`/codex`)**: Collectible shrine unlocking elemental relics, parables, and mantras—plus the *Golden Kalpavriksha Crown*—as element crystals awaken.
+- **Journey Dashboard & Accessibility (`/dashboard`, `/profile`)**: Tracks crystals (`0–5`), gentle streaks (never punishes missed days), Kalpavriksha growth, achievement badges, session history, sound/volume controls, **Reduced Motion**, **Untimed Mode**, **High-Contrast Typography**, JSON backup export/import, **Weekly Reflection (`.md`)** export, and optional Supabase Cloud Sync.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Framework & Language** | Next.js `16.5.3` (App Router, Turbopack, Cache Components), React `19.3.1`, TypeScript `5` |
+| **3D & Motion** | Three.js, `@react-three/fiber`, `@react-three/drei`, GSAP, Framer Motion |
+| **Styling & UI** | Tailwind CSS v4 (`@tailwindcss/turbopack`), Lucide React, Recharts |
+| **State & Audio** | Zustand (`persist`), Web Audio API (`LayeredShantiMixer`, `CosmicPadEngine`) + HTML5 Audio + Web Speech API |
+| **Optional Cloud Persistence** | Supabase Auth & PostgREST (`supabase/schema.sql` with RLS) |
+
+---
+
+## Application Routes
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Cinematic YUKTI entrance & cosmic emblem landing |
+| `/story` | Scroll-choreographed introduction to YUKTI and the five elements |
+| `/world` | Interactive 3D Panchabhoomi Five-Island World Map & Kalpavriksha |
+| `/island/[slug]` | Element-specific 3D diorama, difficulty quick-select, and launch panel |
+| `/play/[gameId]` | Unified `GameShell` wrapping each of the five cognitive mini-games |
+| `/shanti` | Shanti Sthal 3D moonlight lotus sanctuary, Meta-Awareness Drill & meditation audio mixer |
+| `/focus-guide` | Science-Backed Focus Guide, readiness checklist, visualization studio & anchor builder |
+| `/codex` | Panch Tatva Lore Codex & unlocked artifact shrine |
+| `/dashboard` | Progress overview, streaks, skill breakdown, achievements & session log |
+| `/profile` | Seeker profile, accessibility toggles, data backups, reflection export & cloud sync |
+| `/check-in` | Optional, skippable pre-session emotional check-in (local only, never uploaded) |
+
+---
+
+## Getting Started Locally
+
+### Prerequisites
+- **Node.js** LTS (`>= 20`) and **npm**
+
+### Installation & Run
 
 ```bash
 git clone https://github.com/samruddhigangane17/gyannverse.git
 cd gyannverse
 npm install
-npm run dev   # http://localhost:3000
+npm run dev
 ```
 
-> **Note:** Check Node.js LTS and npm are installed. Do **not** commit `.env.local`, secrets, or large generated assets.
+Open **http://localhost:3000** in your browser.
 
----
+### Available Scripts
 
-## T01: Scope, MVP Checklist, User Flow & Acceptance Criteria (M1)
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start local development server (`next dev`) |
+| `npm run build` | Build production bundle (`next build`) |
+| `npm run start` | Run production server (`next start`) |
+| `npm run lint` | Run ESLint across the codebase (`eslint`) |
 
-### 1. Confirmed MVP Decisions (P0 vs P1)
-- **P0 (MVP):** Guest/local mode with Zustand `persist`, English UI (translation-ready strings), 2D/2.5D five-island world map, five React/DOM mini-games behind `GameProps`, optional skippable emotional check-in (not saved), Shanti Sthal mindfulness zone, Dashboard (streaks, sessions, island progress, achievements), and Profile (sound off by default, difficulty, reduced motion, untimed mode, reset demo data).
-- **P1 (Post-MVP only if P0 is stable):** Supabase authentication & cloud save (`M5`), Hindi text (`M1`).
-
-### 2. Primary User Flow
-1. **Landing (`/`)** → User reads calm introduction and clicks primary CTA to enter the world.
-2. **World Map (`/world`)** → Five Panchabhoomi islands (`Prithvi`, `Agni`, `Jal`, `Vayu`, `Akash`) plus Kalpavriksha growth visual, optional Krishna Guide, and optional skippable emotional check-in.
-3. **Island Overview (`/island/[slug]`)** → Introduces the element, cognitive focus, and launches the island's mini-game.
-4. **Game Route (`/play/[gameId]`)** → Shared `GameShell` wraps the isolated mini-game module, tracks duration, awards a crystal **once** per island, and allows replay or exit anytime.
-5. **Shanti Sthal (`/shanti`)** → Optional *Breathe with Lotus* and *One-Minute Pause* exercises, stoppable at any moment.
-6. **Dashboard (`/dashboard`) & Profile (`/profile`)** → Shows accurate session history, streaks, crystals, and badges; Profile controls sound, difficulty, reduced motion, untimed mode, and demo reset.
-
-### 3. MVP Checklist (P0)
-- [x] Repo, routes, `GameProps` contract, and persisted Zustand store (`T03`–`T05` starter)
-- [ ] Design tokens & landing page (`T02`, `T07` — M2)
-- [ ] `AppShell`, 5-island map, and `/island/[slug]` (`T06`, `T08`, `T09` — M3)
-- [ ] Shared `GameShell` & results screen (`T10` — M4)
-- [ ] 5 Mini-games: Memory Garden (`T11` M5), Logic Forge (`T12` M4), Emotion Match (`T13` M1), Focus Finder (`T14` M3), Cosmic Shapes (`T15` M2)
-- [ ] Single-award crystal & island progress (`T16` — M5)
-- [ ] Krishna Guide & skippable emotional check-in (`T17`, `T18` — M4)
-- [ ] Shanti Sthal mindfulness (`T19` — M2)
-- [ ] Dashboard, Kalpavriksha growth, Profile preferences, Cultural wording review (`T20`–`T23`)
-- [ ] Cross-device/a11y QA, Vercel deploy, and 2–3 min demo rehearsal (`T24`–`T26` — M1)
-
-### 4. Acceptance Criteria (Definition of Done)
-A feature is complete only when:
-- It works cleanly on mobile (narrow viewport) and desktop without horizontal overflow.
-- Loading, empty, and error states are handled where relevant.
-- All controls are keyboard-operable (`Tab`, `Enter`, `Space`, `Escape` where applicable) with visible focus rings.
-- Reduced motion, sound-off default, and untimed mode are respected.
-- Refreshing the browser preserves progress without corrupting crystals or streaks.
-- Someone other than the author (`Reviews` column below) has tested it via Pull Request.
-
-### 5. Complete Content Prompts (M1 — Day 2 Copy Pack)
-- **Landing Headline:** *"Find your calm rhythm across five elemental islands."*
-- **Landing Subcopy:** *"Explore mindful challenges, pause whenever you wish, and watch your inner sanctuary grow at your own pace."*
-- **Landing Primary CTA:** *"Enter the World Map"*
-- **World Intro:** *"Welcome to Panchabhoomi. Each island invites a gentle moment of focus, curiosity, or reflection—no timers required unless you choose them."*
-- **Island Prompts:**
-  - **Prithvi (Earth — Memory Garden):** *"Grow steady recall by noticing each bloom in order."*
-  - **Agni (Fire — Logic Forge):** *"Shape clear thinking through calm, step-by-step patterns."*
-  - **Jal (Water — Emotion Match):** *"Flow with everyday moments and notice the feeling beneath them."*
-  - **Vayu (Air — Focus Finder):** *"Follow the breeze and spot gentle details without rushing."*
-  - **Akash (Ether — Cosmic Shapes):** *"Align celestial forms and explore balance across open space."*
-- **Shanti Sthal Prompts:**
-  - **Zone Intro:** *"Take a quiet breath. You can pause, switch exercises, or return to the world at any moment."*
-  - **Breathe with Lotus:** *"Follow the opening lotus—breathe in softly as it expands, and release slowly as it rests."*
-  - **One-Minute Pause:** *"Sixty quiet seconds to step back. End this pause whenever you feel ready."*
-
----
-
-## Core Design & Safety Rules
-
-1. **Unified Game Contract (`types/index.ts`)**: Every mini-game under `games/` implements `GameProps`:
-   ```ts
-   type GameProps = {
-     difficulty: 'easy' | 'medium' | 'hard';
-     onComplete: (result: { score?: number; accuracy?: number; durationSeconds: number }) => void;
-     onExit: () => void;
-   };
-   ```
-2. **Safety & Wellbeing**:
-   - No medical claims, clinical diagnosis, or overall "brain score".
-   - Emotional check-ins and Shanti Sthal mindfulness remain **optional** and can be skipped/stopped anytime.
-   - Verify every scripture reference; never invent quotes.
-3. **Accessibility**:
-   - Keyboard support, visible focus rings, scalable text, reduced motion support, sound **off** by default, and untimed mode option.
-4. **Persistence**:
-   - MVP runs in guest/local mode with Zustand `persist` (`store/useAppStore.ts`) so streaks, crystals, and settings survive refreshes.
-   - Supabase auth & cloud save is P1 only (enable RLS, keep any service-role key server-side).
-
----
-
-## Folder Ownership (`M1` – `M5`)
-
-Edit your own folders freely. Ask the owner before changing theirs; tell the team before editing `types/` or `store/`.
-
-| Member | Role | Owns | Reviews |
-| --- | --- | --- | --- |
-| **M1** | Coordinator & QA | `games/emotion-match`, `tests/`, `README.md` | M2 |
-| **M2** | UI/UX & Experience | `app/page.tsx`, `app/shanti/`, `app/globals.css`, `components/ui/`, `components/shanti/`, `games/cosmic-shapes/`, `public/` | M3 |
-| **M3** | Frontend & World | `app/layout.tsx`, `app/world/`, `app/island/`, `components/layout/`, `components/world/`, `games/focus-finder/`, `package.json` | M4 |
-| **M4** | Game Framework & Guide | `app/play/`, `app/profile/`, `components/games/`, `components/krishna/`, `games/logic-forge/` | M5 |
-| **M5** | Data & Progress | `app/dashboard/`, `components/dashboard/`, `store/`, `types/`, `lib/`, `games/memory-garden/` | M1 |
-
----
-
-## Git & Branch Workflow
-
-`main` stays deployable at all times. All work happens on short feature branches merged via Pull Request.
+### Verification & Tests
 
 ```bash
-git switch main && git pull
-git switch -c feat/your-task
-# make small, working commits
-git add <your-files>
-git commit -m "feat: concise description"
-git fetch origin && git merge origin/main   # resolve any conflicts before pushing
-git push -u origin feat/your-task
-# open a Pull Request -> assigned reviewer -> merge -> delete branch
+# Run unit & safety QA test suites (12 tests)
+node --import ./tests/ts-loader.mjs --test tests/emotion-match.test.ts tests/store.test.ts tests/qa-audit.test.ts
+
+# Typecheck + Lint + Production build
+npx next typegen && npx tsc --noEmit && npm run lint && npm run build
 ```
 
-### Naming Rules
-- **Feature:** `feat/<name>` · Commit: `feat: add island nodes to world map`
-- **Bug fix:** `fix/<name>` · Commit: `fix: award crystal only once`
-- **Docs / setup:** `chore/<name>` · Commit: `chore: add setup steps to README`
-- **Avoid `git push --force` on shared branches.**
+---
+
+## Optional Supabase Cloud Sync Setup
+
+YUKTI works completely out-of-the-box in **Guest / Local Mode** via Zustand (`localStorage`). To enable multi-device cloud sync on `/profile`:
+
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in the Supabase **SQL Editor** to create the RLS-protected `public.user_sanctuary` table.
+2. Copy `.env.example` to `.env.local` (or add these keys in Vercel Project Settings):
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```
+3. Never commit `.env.local` or any `service_role` key to Git.
+
+---
+
+## Core Design, Safety & Accessibility Principles
+
+1. **Unified Game Contract (`types/index.ts`)**: Every mini-game under `games/` implements `GameProps` (`difficulty`, `onComplete`, `onExit`) inside the shared `GameShell`.
+2. **Non-Clinical Wellbeing Design**: No medical claims, clinical diagnoses, or overall "brain scores". Emotional check-ins and Shanti Sthal sessions are optional and can be skipped or stopped anytime.
+3. **Accessibility First**: All sound, voice cues, and music start **off** by default; **Reduced Motion**, **Untimed Mode**, **High-Contrast Typography**, and keyboard-first mini-game navigation are built in.
+4. **Fair Progression**: Element crystals are awarded once per realm without duplicating counts on replay, and daily streaks encourage consistency without punishing missed days.
+
+---
+
+## Team Ownership (`M1` – `M5`)
+
+| Member | Role | Focus Areas |
+| --- | --- | --- |
+| **M1** | Coordinator & QA | `games/emotion-match/`, `tests/`, `README.md` |
+| **M2** | UI/UX & Experience | `app/page.tsx`, `app/shanti/`, `app/globals.css`, `components/ui/`, `components/shanti/`, `games/cosmic-shapes/`, `public/` |
+| **M3** | Frontend & World | `app/layout.tsx`, `app/world/`, `app/island/`, `components/layout/`, `components/world/`, `games/focus-finder/`, `package.json` |
+| **M4** | Game Framework & Guide | `app/play/`, `app/profile/`, `components/games/`, `components/krishna/`, `games/logic-forge/` |
+| **M5** | Data & Progress | `app/dashboard/`, `components/dashboard/`, `store/`, `types/`, `lib/`, `games/memory-garden/` |

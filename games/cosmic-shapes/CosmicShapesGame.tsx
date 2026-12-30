@@ -176,7 +176,14 @@ export default function CosmicShapesGame({
   onExit,
 }: GameProps) {
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
-  const puzzles = PUZZLES_BY_DIFFICULTY[difficulty];
+  const [puzzles] = useState(() => {
+    const list = [...PUZZLES_BY_DIFFICULTY[difficulty]];
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  });
 
   const [index, setIndex] = useState(0);
   const [angle, setAngle] = useState(puzzles[0].startAngle);
@@ -243,7 +250,20 @@ export default function CosmicShapesGame({
   return (
     <section
       aria-labelledby="cosmic-shapes-heading"
-      className="space-y-6 rounded-2xl border border-purple-400/30 bg-[#1B173A]/90 p-6 shadow-xl backdrop-blur sm:p-8"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          rotateBy(-puzzle.stepDegrees);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          rotateBy(puzzle.stepDegrees);
+        } else if (e.key === 'Enter' && e.target === e.currentTarget) {
+          e.preventDefault();
+          handleConfirmAlignment();
+        }
+      }}
+      className="space-y-6 rounded-2xl border border-purple-400/30 bg-[#1B173A]/90 p-6 shadow-xl backdrop-blur focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B978]/65 sm:p-8"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-purple-300">
@@ -322,6 +342,9 @@ export default function CosmicShapesGame({
           Align Star
         </button>
       </div>
+      <p className="text-center text-[11px] text-slate-400">
+        Keyboard: ← / → Rotate · Enter Align
+      </p>
     </section>
   );
 }

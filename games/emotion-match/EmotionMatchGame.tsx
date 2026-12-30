@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Droplets, RotateCcw, Sparkles } from 'lucide-react';
+import { playTone } from '@/lib/audio/soundEffects';
 import type { GameProps } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import {
@@ -18,6 +19,7 @@ export function EmotionMatchGame({
   const reducedMotionSetting = useAppStore(
     (state) => state.settings.reducedMotion
   );
+  const soundEnabled = useAppStore((state) => state.settings.soundEnabled);
   const scenarios = useMemo(
     () => selectScenariosForDifficulty(difficulty),
     [difficulty]
@@ -52,6 +54,9 @@ export function EmotionMatchGame({
     setScore((prev) => prev + evaluation.pointsEarned);
     if (evaluation.isBestFit) {
       setBestFitCount((prev) => prev + 1);
+      playTone(659.25, 0.24, 0.045, 'triangle', soundEnabled);
+    } else {
+      playTone(392, 0.18, 0.03, 'sine', soundEnabled);
     }
   }
 

@@ -25,6 +25,19 @@ export type GameId =
   | 'focus-finder'
   | 'cosmic-shapes';
 
+export type ExtraGameId =
+  | 'vrindavan-echoes'
+  | 'kurukshetra-path'
+  | 'chariots-dilemma'
+  | 'archers-choice'
+  | 'yamuna-ripples'
+  | 'krishnas-reframe'
+  | 'monsoon-ferryman'
+  | 'chariots-reins'
+  | 'flutes-stillness'
+  | 'sudarshana-mandala'
+  | 'cosmic-zoom-out';
+
 export type MemberRoleId = 'M1' | 'M2' | 'M3' | 'M4' | 'M5';
 
 export interface IslandConfig {
@@ -52,8 +65,9 @@ export interface GameMeta {
 
 export interface SessionRecord {
   id: string;
-  gameId: GameId;
+  gameId: GameId | ExtraGameId;
   islandSlug: IslandSlug;
+  title?: string;
   difficulty: Difficulty;
   score: number;
   accuracy?: number;
@@ -63,9 +77,13 @@ export interface SessionRecord {
 
 export interface UserSettings {
   soundEnabled: boolean;
+  soundVolume?: number;
   difficulty: Difficulty;
   reducedMotion: boolean;
   untimedMode: boolean;
+  highContrast?: boolean;
+  seekerName?: string;
+  guardianElement?: IslandSlug;
 }
 
 export type AchievementId =
@@ -88,4 +106,5 @@ export type ShantiActivityId =
   | 'ripple-meditation'
   | 'sound-nature'
   | 'mindful-observation'
-  | 'one-minute-pause';
+  | 'one-minute-pause'
+  | 'meta-awareness';

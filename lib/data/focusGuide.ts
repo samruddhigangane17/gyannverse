@@ -1,8 +1,3 @@
-export interface VideoLink {
-  label: string;
-  url: string;
-}
-
 export interface BiologicalDriver {
   id: 'exercise' | 'sleep' | 'single-task';
   title: string;
@@ -11,7 +6,6 @@ export interface BiologicalDriver {
   dailyCue: string;
   checkLabel: string;
   accentHex: string;
-  videos?: VideoLink[];
 }
 
 export interface NeuralExerciseItem {
@@ -23,7 +17,6 @@ export interface NeuralExerciseItem {
   yuktiHref: string;
   yuktiLabel: string;
   accentHex: string;
-  videos?: VideoLink[];
 }
 
 export interface ImmediateAnchorOption {
@@ -46,11 +39,6 @@ export const FOUNDATIONAL_DRIVERS: BiologicalDriver[] = [
       'Aim for ~2.5 hours of aerobic movement weekly, or take a brisk 20-minute walk right before a deep focus block.',
     checkLabel: 'Completed movement or a 20-min walk today',
     accentHex: '#4ADE80',
-    videos: [
-      { label: '20-min beginner walk', url: 'https://www.youtube.com/watch?v=IA9yH2994vY' },
-      { label: 'Low-impact aerobics, 20 min', url: 'https://www.youtube.com/watch?v=Zq8_bscMqac' },
-      { label: 'Gentle walk, 20 min', url: 'https://www.youtube.com/watch?v=TCsmCYbKzoY' },
-    ],
   },
   {
     id: 'sleep',
@@ -100,10 +88,6 @@ export const NEURAL_EXERCISES: NeuralExerciseItem[] = [
     yuktiHref: '/shanti?activity=one-minute-pause&mins=2',
     yuktiLabel: 'Start 2–5 Min Breath Timer',
     accentHex: '#2DD4BF',
-    videos: [
-      { label: '5-min mindful breathing', url: 'https://www.youtube.com/watch?v=wnHZV5-UZwM' },
-      { label: 'Trataka (skip if you have epilepsy or an eye condition)', url: 'https://m.youtube.com/watch?v=QGdFzD8uccw' },
-    ],
   },
   {
     id: 'deep-reading',
@@ -128,10 +112,6 @@ export const NEURAL_EXERCISES: NeuralExerciseItem[] = [
     yuktiHref: '/world',
     yuktiLabel: 'Explore Five Elemental Challenges',
     accentHex: '#C084FC',
-    videos: [
-      { label: 'Brain gym warm-up, 3 min', url: 'https://www.youtube.com/watch?v=O5ChXC-rHLE' },
-      { label: 'Brain gym hand moves', url: 'https://www.youtube.com/watch?v=AWvS1_lES9Y' },
-    ],
   },
   {
     id: 'visualization',
@@ -144,9 +124,6 @@ export const NEURAL_EXERCISES: NeuralExerciseItem[] = [
     yuktiHref: '#visualization-studio',
     yuktiLabel: 'Practice Guided Visualization Below',
     accentHex: '#F97316',
-    videos: [
-      { label: '5-min guided visualisation', url: 'https://www.youtube.com/watch?v=xCi0MRxaaCE' },
-    ],
   },
 ];
 

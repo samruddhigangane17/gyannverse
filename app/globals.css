@@ -183,3 +183,110 @@ h2 {
   mask-repeat: no-repeat;
   mask-position: center;
 }
+
+/* Sacred architectural L-bracket framing (adapted from tactical HUD style) */
+.yukti-hud-frame {
+  position: relative;
+}
+
+.yukti-hud-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: rgba(216, 185, 120, 0.72);
+}
+
+.yukti-hud-corner-tl {
+  top: 0;
+  left: 0;
+  border-top: 1.5px solid;
+  border-left: 1.5px solid;
+  border-top-left-radius: 12px;
+}
+
+.yukti-hud-corner-tr {
+  top: 0;
+  right: 0;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+  border-top-right-radius: 12px;
+}
+
+.yukti-hud-corner-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom: 1.5px solid;
+  border-left: 1.5px solid;
+  border-bottom-left-radius: 12px;
+}
+
+.yukti-hud-corner-br {
+  bottom: 0;
+  right: 0;
+  border-bottom: 1.5px solid;
+  border-right: 1.5px solid;
+  border-bottom-right-radius: 12px;
+}
+
+/* Serpentine animated cosmic laser pulse & waypoint pulse */
+@keyframes yuktiLaserFlow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -120;
+  }
+}
+
+@keyframes yuktiWaypointPulse {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+/* High-Contrast Typography & Surface Mode (toggled in Profile) */
+html[data-high-contrast='true'] body {
+  color: #ffffff;
+}
+
+html[data-high-contrast='true'] .yukti-glass,
+html[data-high-contrast='true'] .yukti-hud-frame {
+  background-color: rgba(6, 8, 22, 0.94) !important;
+  border-color: rgba(253, 230, 138, 0.72) !important;
+}
+
+html[data-high-contrast='true'] .text-slate-300,
+html[data-high-contrast='true'] .text-slate-400 {
+  color: #f1f5f9 !important;
+}
+
+html[data-high-contrast='true'] .text-\[\#D8B978\] {
+  color: #fde68a !important;
+}
+
+@keyframes yuktiPageReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .yukti-laser-pulse {
+    animation: yuktiLaserFlow 5.5s linear infinite;
+  }
+  .yukti-waypoint-ring {
+    animation: yuktiWaypointPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+  .yukti-page-reveal {
+    animation: yuktiPageReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}

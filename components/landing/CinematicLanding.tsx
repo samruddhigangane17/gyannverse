@@ -2,13 +2,14 @@
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
+import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
+import { syncCosmicPad } from '@/lib/audio/soundEffects';
+import { getIslandBySlug } from '@/lib/data/islands';
 import { useAppStore } from '@/store/useAppStore';
-import { playCrystalChime } from '@/lib/audio/soundEffects';
 
 const LandingUniverseScene = dynamic(
   () => import('@/components/three/LandingUniverseScene'),
@@ -21,28 +22,56 @@ const LandingUniverseScene = dynamic(
 );
 
 export function CinematicLanding() {
-  const router = useRouter();
+  const { navigateWithFlow } = useRouteFlow();
   const hydrated = useHydrated();
   const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const crystals = useAppStore((s) => s.crystals);
+  const sessions = useAppStore((s) => s.sessions);
+  const mindfulnessCount = useAppStore((s) => s.mindfulnessCount);
+  const updateSettings = useAppStore((s) => s.updateSettings);
   const reducedMotion = hydrated ? storedReducedMotion : false;
+  const isReturning =
+    hydrated && (sessions.length > 0 || crystals > 0 || mindfulnessCount > 0);
+  const lastSessionIsland = sessions[0]?.islandSlug
+    ? getIslandBySlug(sessions[0].islandSlug)
+    : undefined;
+  const continueHref = lastSessionIsland
+    ? `/island/${lastSessionIsland.slug}`
+    : mindfulnessCount > 0 && sessions.length === 0
+    ? '/shanti'
+    : '/world';
 
   const [warping, setWarping] = useState(false);
   const [motionPaused, setMotionPaused] = useState(false);
 
   const pauseAnimations = reducedMotion || motionPaused;
 
-  function handleEnterYukti() {
+  useEffect(() => {
+    syncCosmicPad(hydrated && soundEnabled);
+    return () => syncCosmicPad(false);
+  }, [hydrated, soundEnabled]);
+
+  function navigateEntrance(targetHref: string, label: string) {
     if (warping) return;
-    playCrystalChime(soundEnabled);
-    if (reducedMotion) {
-      router.push('/story');
+    setWarping(true);
+    navigateWithFlow(targetHref, {
+      label,
+      delayMs: 420,
+    });
+  }
+
+  function handleEnterYukti() {
+    if (isReturning) {
+      navigateEntrance(
+        continueHref,
+        lastSessionIsland
+          ? `Returning to ${lastSessionIsland.name}`
+          : 'Returning to Yukti'
+      );
       return;
     }
-    setWarping(true);
-    window.setTimeout(() => {
-      router.push('/story');
-    }, 800);
+    navigateEntrance('/story', 'Diving Into the Universe');
   }
 
   return (
@@ -74,10 +103,10 @@ export function CinematicLanding() {
         initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
         animate={
           warping
-            ? { opacity: 0, scale: 1.12 }
-            : { opacity: 1, scale: 1 }
+            ? { opacity: 0, scale: 1.24, filter: 'blur(6px)' }
+            : { opacity: 1, scale: 1, filter: 'blur(0px)' }
         }
-        transition={{ duration: warping ? 0.65 : 1.05, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: warping ? 0.55 : 1.05, ease: [0.22, 1, 0.36, 1] }}
         className="relative z-10 flex w-full max-w-[680px] flex-col items-center justify-center pb-8 sm:pb-6"
       >
         <div
@@ -130,11 +159,10 @@ export function CinematicLanding() {
             style={{ animationDelay: '1.6s' }}
           />
 
-          {/* Clickable Emblem & Masked Gold Sheen */}
-          <button
-            type="button"
+          {/* Clickable Visual Emblem & Masked Gold Sheen (CTA button below is the single keyboard/SR focus trigger) */}
+          <div
             onClick={handleEnterYukti}
-            aria-label="Enter Yukti universe"
+            aria-hidden="true"
             className="group relative block w-full cursor-pointer rounded-3xl"
           >
             <Image
@@ -148,7 +176,6 @@ export function CinematicLanding() {
 
             {/* Soft masked light sweep across the golden wordmark */}
             <span
-              aria-hidden="true"
               className="yukti-emblem-mask pointer-events-none absolute inset-0 overflow-hidden"
             >
               <span
@@ -157,10 +184,10 @@ export function CinematicLanding() {
                 } ${motionPaused ? 'yukti-motion-paused' : ''}`}
               />
             </span>
-          </button>
+          </div>
         </div>
 
-        {/* Single Minimal Enter Trigger */}
+        {/* Single Minimal Enter / Continue Trigger */}
         <motion.button
           type="button"
           onClick={handleEnterYukti}
@@ -169,15 +196,59 @@ export function CinematicLanding() {
           transition={{ duration: 0.9, delay: 0.35 }}
           className="group mt-3 inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[#D8B978]/45 bg-[#0A0C22]/55 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.28em] text-[#EFE4C8] shadow-[0_0_24px_rgba(216,185,120,0.16)] backdrop-blur-md transition duration-300 hover:border-[#FDE68A]/80 hover:bg-[#19163A]/75 hover:text-white hover:shadow-[0_0_30px_rgba(216,185,120,0.34)] sm:mt-4"
         >
-          <span>Enter Yukti</span>
+          <span>
+            {isReturning ? 'Continue Where You Left Off' : 'Enter Yukti'}
+          </span>
           <ArrowRight
             className="h-3.5 w-3.5 text-[#D8B978] transition-transform duration-300 group-hover:translate-x-1"
             aria-hidden="true"
           />
         </motion.button>
+
+        {isReturning ? (
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium text-slate-300/85">
+            <button
+              type="button"
+              onClick={() => navigateEntrance('/world', 'Entering Panchabhoomi')}
+              className="rounded-full border border-white/15 bg-[#07091A]/55 px-3 py-1 transition hover:border-[#D8B978]/45 hover:text-[#EFE4C8]"
+            >
+              World Map
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateEntrance('/story', 'Replaying Yukti Story')}
+              className="rounded-full border border-white/15 bg-[#07091A]/55 px-3 py-1 transition hover:border-[#D8B978]/45 hover:text-[#EFE4C8]"
+            >
+              Watch Story Intro
+            </button>
+          </div>
+        ) : null}
       </motion.div>
 
-      {/* Quiet WCAG motion pause toggle */}
+      {/* Quiet WCAG Cosmic Audio & Motion Controls */}
+      {hydrated ? (
+        <button
+          type="button"
+          onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
+          aria-label={soundEnabled ? 'Mute cosmic ambience' : 'Enable cosmic ambience'}
+          aria-pressed={soundEnabled}
+          className={`absolute bottom-4 left-4 z-20 inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[11px] font-medium backdrop-blur-md transition ${
+            soundEnabled
+              ? 'border-[#D8B978]/65 bg-[#1B163C]/75 text-[#EFE4C8] shadow-[0_0_18px_rgba(216,185,120,0.22)]'
+              : 'border-white/15 bg-[#07091A]/55 text-slate-300/80 hover:border-[#D8B978]/50 hover:text-[#EFE4C8]'
+          }`}
+        >
+          {soundEnabled ? (
+            <Volume2 className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+          ) : (
+            <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          <span className="hidden sm:inline">
+            {soundEnabled ? 'Cosmic Sound On' : 'Cosmic Sound'}
+          </span>
+        </button>
+      ) : null}
+
       {!reducedMotion ? (
         <button
           type="button"

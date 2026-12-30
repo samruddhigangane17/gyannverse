@@ -196,23 +196,6 @@ export default function FocusGuidePage() {
                     <strong className="text-[#EFE4C8]">Practice cue:</strong>{' '}
                     {driver.dailyCue}
                   </p>
-                  {driver.videos && (
-                    <ul className="flex flex-wrap gap-2" aria-label="Video guides">
-                      {driver.videos.map((video) => (
-                        <li key={video.url}>
-                          <a
-                            href={video.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-9 items-center rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-white/10"
-                          >
-                            ▶ {video.label}
-                            <span className="sr-only"> (opens YouTube in a new tab)</span>
-                          </a>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
                 </div>
 
                 <button
@@ -281,23 +264,6 @@ export default function FocusGuidePage() {
                   <strong className="text-[#EFE4C8]">How to apply:</strong>{' '}
                   {ex.howToPractice}
                 </p>
-                {ex.videos && (
-                  <ul className="flex flex-wrap gap-2" aria-label="Video guides">
-                    {ex.videos.map((video) => (
-                      <li key={video.url}>
-                        <a
-                          href={video.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex min-h-9 items-center rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-white/10"
-                        >
-                          ▶ {video.label}
-                          <span className="sr-only"> (opens YouTube in a new tab)</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">

@@ -54,13 +54,17 @@ test('Dashboard avoids nested <main> and broken /shanti-sthal link', () => {
   assert.equal(dashSource.includes('/shanti-sthal'), false);
 });
 
-test('Krishna guide, EmotionCheckIn, and Profile follow safety and opt-out rules', () => {
+test('Krishna mentor drawer, CheckIn, Shanti, and Profile follow safety and opt-out rules', () => {
   const krishnaSource = readFileSync(
-    path.join(process.cwd(), 'components/krishna/KrishnaGuide.tsx'),
+    path.join(process.cwd(), 'components/krishna/KrishnaMentorDrawer.tsx'),
     'utf8'
   );
   const checkInSource = readFileSync(
-    path.join(process.cwd(), 'components/krishna/EmotionCheckIn.tsx'),
+    path.join(process.cwd(), 'app/check-in/page.tsx'),
+    'utf8'
+  );
+  const shantiSource = readFileSync(
+    path.join(process.cwd(), 'components/shanti/ShantiSanctuary.tsx'),
     'utf8'
   );
   const profileSource = readFileSync(
@@ -69,13 +73,49 @@ test('Krishna guide, EmotionCheckIn, and Profile follow safety and opt-out rules
   );
 
   assert.match(checkInSource, /Skip/);
-  assert.match(checkInSource, /not saved/i);
+  assert.match(checkInSource, /not a clinical or IQ score/i);
   assert.match(profileSource, /resetDemoData/);
 
-  for (const source of [krishnaSource, checkInSource, profileSource]) {
+  for (const source of [krishnaSource, checkInSource, shantiSource, profileSource]) {
     const lower = source.toLowerCase();
     for (const term of BANNED_CLINICAL_TERMS) {
       assert.equal(lower.includes(term), false, `Unexpected clinical term "${term}"`);
     }
+  }
+});
+
+test('Focus Guide follows non-clinical wording and includes drivers and exercises', () => {
+  const focusData = readFileSync(
+    path.join(process.cwd(), 'lib/data/focusGuide.ts'),
+    'utf8'
+  );
+  const focusPage = readFileSync(
+    path.join(process.cwd(), 'app/focus-guide/page.tsx'),
+    'utf8'
+  );
+  for (const source of [focusData, focusPage]) {
+    const lower = source.toLowerCase();
+    for (const term of BANNED_CLINICAL_TERMS) {
+      assert.equal(lower.includes(term), false, `Unexpected clinical term "${term}"`);
+    }
+  }
+  assert.match(focusData, /The 5-Minute Meta-Awareness Drill/);
+  assert.match(focusData, /Quality Sleep \(7–8 Hours\)/);
+});
+
+test('Monsoon Ferryman is registered on Jal without banned clinical terms and keeps bonus completion separate', () => {
+  const indexSource = readFileSync(
+    path.join(process.cwd(), 'games/core/index.ts'),
+    'utf8'
+  );
+  const ferrySource = readFileSync(
+    path.join(process.cwd(), 'games/core/MonsoonFerryman.tsx'),
+    'utf8'
+  );
+  assert.match(indexSource, /id: 'monsoon-ferryman', island: 'jal'/);
+  assert.match(ferrySource, /recordPracticeCompletion\(\s*'monsoon-ferryman'/);
+  const lower = ferrySource.toLowerCase();
+  for (const term of BANNED_CLINICAL_TERMS) {
+    assert.equal(lower.includes(term), false, `Unexpected clinical term "${term}"`);
   }
 });

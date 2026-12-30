@@ -20,7 +20,16 @@ export const ISLAND_POSITIONS: Record<IslandSlug, [number, number, number]> = {
   akash: [6.05, -1.35, 1.1],
 };
 
+export const PORTRAIT_ISLAND_POSITIONS: Record<IslandSlug, [number, number, number]> = {
+  prithvi: [-1.85, 0.95, -0.7],
+  vayu: [1.85, 0.95, -0.7],
+  jal: [-1.85, -1.55, 0.7],
+  akash: [1.85, -1.55, 0.7],
+  agni: [0, -3.55, 1.2],
+};
+
 const KALPA_POSITION: [number, number, number] = [0, 2.35, -2.8];
+const PORTRAIT_KALPA_POSITION: [number, number, number] = [0, 3.25, -2.4];
 
 function createSoftGoldenBeamAndHalo(): {
   haloTex: THREE.CanvasTexture;
@@ -81,56 +90,67 @@ function WorldCameraController({
   const desiredPos = useRef(new THREE.Vector3(0, 0.15, 13.0));
   const desiredLook = useRef(new THREE.Vector3(0, 0.05, -0.8));
   const currentLook = useRef(new THREE.Vector3(0, 0.05, -0.8));
+  const initializedRef = useRef(false);
+
+  useEffect(() => {
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    const isNarrow = size.width < 640;
+    if (reducedMotion) {
+      camera.position.set(0, isNarrow ? -0.15 : 0.15, isNarrow ? 19.2 : 13.0);
+    } else {
+      camera.position.set(0, isNarrow ? 0.35 : 0.72, isNarrow ? 23.5 : 17.5);
+    }
+    camera.lookAt(0, isNarrow ? -0.15 : 0.05, -0.8);
+  }, [camera, reducedMotion, size.width]);
 
   useFrame((_, delta) => {
     const isNarrow = size.width < 640;
+    const positions = isNarrow ? PORTRAIT_ISLAND_POSITIONS : ISLAND_POSITIONS;
+    const kalpaPos = isNarrow ? PORTRAIT_KALPA_POSITION : KALPA_POSITION;
+    const overviewZ = isNarrow ? 19.2 : 13.0;
+    const overviewY = isNarrow ? -0.15 : 0.15;
+    const overviewLookY = isNarrow ? -0.15 : 0.05;
 
     if (selectedTarget) {
-      // Smooth full focus zoom when an island is selected, offset slightly left on desktop for the right Inspector card
+      // Smooth full focus zoom when an island is selected, offset slightly on desktop/mobile to keep the card clear
       const [ix, iy, iz] =
-        selectedTarget === 'kalpavriksha'
-          ? KALPA_POSITION
-          : ISLAND_POSITIONS[selectedTarget];
+        selectedTarget === 'kalpavriksha' ? kalpaPos : positions[selectedTarget];
 
       const zoomDist =
         selectedTarget === 'kalpavriksha'
           ? isNarrow
-            ? 8.5
+            ? 8.8
             : 6.8
           : isNarrow
-          ? 7.2
+          ? 7.4
           : 5.5;
 
       const panelOffsetX = isNarrow ? 0 : 1.15;
-      desiredPos.current.set(ix * 0.85 + panelOffsetX, iy + 0.18, iz + zoomDist);
-      desiredLook.current.set(ix + (isNarrow ? 0 : 0.75), iy - 0.15, iz);
+      const mobileLookY = isNarrow ? iy - 0.75 : iy - 0.15;
+      desiredPos.current.set(ix * 0.85 + panelOffsetX, iy + 0.2, iz + zoomDist);
+      desiredLook.current.set(ix + (isNarrow ? 0 : 0.75), mobileLookY, iz);
     } else if (hoveredTarget) {
       // Subtle, steady hover lean (no jarring jump under the cursor)
       const [ix, iy, iz] =
-        hoveredTarget === 'kalpavriksha'
-          ? KALPA_POSITION
-          : ISLAND_POSITIONS[hoveredTarget];
+        hoveredTarget === 'kalpavriksha' ? kalpaPos : positions[hoveredTarget];
 
       const lean = 0.28;
       desiredPos.current.set(
         THREE.MathUtils.lerp(0, ix, lean),
-        THREE.MathUtils.lerp(0.15, iy + 0.2, lean),
-        THREE.MathUtils.lerp(isNarrow ? 24.5 : 13.0, iz + 7.2, 0.42)
+        THREE.MathUtils.lerp(overviewY, iy + 0.2, lean),
+        THREE.MathUtils.lerp(overviewZ, iz + 7.2, 0.42)
       );
       desiredLook.current.set(
         THREE.MathUtils.lerp(0, ix, 0.38),
-        THREE.MathUtils.lerp(0.05, iy - 0.1, 0.38),
+        THREE.MathUtils.lerp(overviewLookY, iy - 0.1, 0.38),
         THREE.MathUtils.lerp(-0.8, iz, 0.38)
       );
     } else {
       const parallaxX = reducedMotion ? 0 : pointer.x * 0.55;
       const parallaxY = reducedMotion ? 0 : pointer.y * 0.25;
-      desiredPos.current.set(
-        parallaxX,
-        (isNarrow ? 0.25 : 0.15) + parallaxY,
-        isNarrow ? 24.5 : 13.0
-      );
-      desiredLook.current.set(0, 0.05, -0.8);
+      desiredPos.current.set(parallaxX, overviewY + parallaxY, overviewZ);
+      desiredLook.current.set(0, overviewLookY, -0.8);
     }
 
     const rate = selectedTarget ? 4.4 : hoveredTarget ? 3.2 : 3.8;
@@ -144,6 +164,8 @@ function WorldCameraController({
 }
 
 function KalpavrikshaHeroIsland({
+  position,
+  baseScale = 1,
   crystals,
   hovered,
   selected,
@@ -152,6 +174,8 @@ function KalpavrikshaHeroIsland({
   onHover,
   onSelect,
 }: {
+  position: [number, number, number];
+  baseScale?: number;
   crystals: number;
   hovered: boolean;
   selected: boolean;
@@ -183,7 +207,8 @@ function KalpavrikshaHeroIsland({
   useFrame((_, delta) => {
     const damp = reducedMotion ? 1 : 1 - Math.exp(-7 * delta);
     if (groupRef.current) {
-      const targetScale = selected ? 1.1 : hovered ? 1.06 : dimmed ? 0.94 : 1.0;
+      const targetScale =
+        baseScale * (selected ? 1.1 : hovered ? 1.06 : dimmed ? 0.94 : 1.0);
       const s = THREE.MathUtils.lerp(groupRef.current.scale.x, targetScale, damp);
       groupRef.current.scale.setScalar(s);
     }
@@ -207,7 +232,7 @@ function KalpavrikshaHeroIsland({
     >
       <group
         ref={groupRef}
-        position={KALPA_POSITION}
+        position={position}
         onPointerOver={(e) => {
           e.stopPropagation();
           document.body.style.cursor = 'pointer';
@@ -291,7 +316,7 @@ function KalpavrikshaHeroIsland({
   );
 }
 
-export default function WorldMapScene({
+function WorldSceneContent({
   hoveredTarget,
   selectedTarget,
   crystals,
@@ -299,7 +324,6 @@ export default function WorldMapScene({
   reducedMotion,
   onHover,
   onSelect,
-  onClearSelection,
 }: {
   hoveredTarget: WorldFocusTarget | null;
   selectedTarget: WorldFocusTarget | null;
@@ -308,44 +332,62 @@ export default function WorldMapScene({
   reducedMotion: boolean;
   onHover: (target: WorldFocusTarget | null) => void;
   onSelect: (target: WorldFocusTarget) => void;
-  onClearSelection: () => void;
 }) {
+  const { size } = useThree();
+  const isNarrow = size.width < 640;
+  const islandPositions = isNarrow ? PORTRAIT_ISLAND_POSITIONS : ISLAND_POSITIONS;
+  const kalpaPosition = isNarrow ? PORTRAIT_KALPA_POSITION : KALPA_POSITION;
+  const islandBaseScale = isNarrow ? 0.68 : 1.0;
+
   const { innerLoopPoints, outerLoopPoints } = useMemo(() => {
     const innerCurve = new THREE.CatmullRomCurve3(
-      [
-        new THREE.Vector3(0, -1.8, 1.5),
-        new THREE.Vector3(-4.4, -1.4, 0.8),
-        new THREE.Vector3(-5.8, 1.0, -0.9),
-        new THREE.Vector3(0, 1.45, -2.4),
-        new THREE.Vector3(4.6, 1.2, -0.9),
-        new THREE.Vector3(5.6, -1.2, 0.8),
-      ],
+      isNarrow
+        ? [
+            new THREE.Vector3(0, -3.4, 1.0),
+            new THREE.Vector3(-1.85, -1.55, 0.5),
+            new THREE.Vector3(-1.85, 0.95, -0.7),
+            new THREE.Vector3(0, 2.55, -2.0),
+            new THREE.Vector3(1.85, 0.95, -0.7),
+            new THREE.Vector3(1.85, -1.55, 0.5),
+          ]
+        : [
+            new THREE.Vector3(0, -1.8, 1.5),
+            new THREE.Vector3(-4.4, -1.4, 0.8),
+            new THREE.Vector3(-5.8, 1.0, -0.9),
+            new THREE.Vector3(0, 1.45, -2.4),
+            new THREE.Vector3(4.6, 1.2, -0.9),
+            new THREE.Vector3(5.6, -1.2, 0.8),
+          ],
       true
     );
     const outerCurve = new THREE.CatmullRomCurve3(
-      [
-        new THREE.Vector3(-2.6, -2.6, 1.8),
-        new THREE.Vector3(-6.7, -0.1, 0.2),
-        new THREE.Vector3(-3.5, 1.9, -2.0),
-        new THREE.Vector3(3.5, 1.9, -2.0),
-        new THREE.Vector3(6.7, -0.1, 0.2),
-        new THREE.Vector3(2.6, -2.6, 1.8),
-      ],
+      isNarrow
+        ? [
+            new THREE.Vector3(-1.1, -3.8, 1.0),
+            new THREE.Vector3(-2.35, -0.2, 0.0),
+            new THREE.Vector3(-1.25, 2.7, -1.8),
+            new THREE.Vector3(1.25, 2.7, -1.8),
+            new THREE.Vector3(2.35, -0.2, 0.0),
+            new THREE.Vector3(1.1, -3.8, 1.0),
+          ]
+        : [
+            new THREE.Vector3(-2.6, -2.6, 1.8),
+            new THREE.Vector3(-6.7, -0.1, 0.2),
+            new THREE.Vector3(-3.5, 1.9, -2.0),
+            new THREE.Vector3(3.5, 1.9, -2.0),
+            new THREE.Vector3(6.7, -0.1, 0.2),
+            new THREE.Vector3(2.6, -2.6, 1.8),
+          ],
       true
     );
     return {
       innerLoopPoints: innerCurve.getPoints(108),
       outerLoopPoints: outerCurve.getPoints(108),
     };
-  }, []);
+  }, [isNarrow]);
 
   return (
-    <Canvas
-      dpr={[1, 1.5]}
-      camera={{ position: [0, 0.15, 13.0], fov: 46, near: 0.1, far: 95 }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
-      onPointerMissed={() => onClearSelection()}
-    >
+    <>
       <WorldCameraController
         hoveredTarget={hoveredTarget}
         selectedTarget={selectedTarget}
@@ -374,6 +416,8 @@ export default function WorldMapScene({
       />
 
       <KalpavrikshaHeroIsland
+        position={kalpaPosition}
+        baseScale={islandBaseScale}
         crystals={crystals}
         hovered={hoveredTarget === 'kalpavriksha'}
         selected={selectedTarget === 'kalpavriksha'}
@@ -383,21 +427,69 @@ export default function WorldMapScene({
         onSelect={onSelect}
       />
 
-      {ISLANDS.map((island) => (
-        <IslandMesh
-          key={island.slug}
-          island={island}
-          position={ISLAND_POSITIONS[island.slug]}
-          hovered={hoveredTarget === island.slug}
-          selected={selectedTarget === island.slug}
-          dimmed={Boolean(selectedTarget && selectedTarget !== island.slug)}
-          completed={Boolean(crystalsAwardedByGame[island.gameId])}
-          reducedMotion={reducedMotion}
-          scale={island.slug === 'prithvi' || island.slug === 'vayu' ? 0.94 : 1.0}
-          onHover={onHover}
-          onSelect={onSelect}
-        />
-      ))}
+      {ISLANDS.map((island) => {
+        const desktopScale =
+          island.slug === 'prithvi' || island.slug === 'vayu' ? 0.94 : 1.0;
+        return (
+          <IslandMesh
+            key={island.slug}
+            island={island}
+            position={islandPositions[island.slug]}
+            hovered={hoveredTarget === island.slug}
+            selected={selectedTarget === island.slug}
+            dimmed={Boolean(selectedTarget && selectedTarget !== island.slug)}
+            completed={Boolean(crystalsAwardedByGame[island.gameId])}
+            reducedMotion={reducedMotion}
+            scale={desktopScale * islandBaseScale}
+            onHover={onHover}
+            onSelect={onSelect}
+          />
+        );
+      })}
+    </>
+  );
+}
+
+export default function WorldMapScene({
+  hoveredTarget,
+  selectedTarget,
+  crystals,
+  crystalsAwardedByGame,
+  reducedMotion,
+  onHover,
+  onSelect,
+  onClearSelection,
+}: {
+  hoveredTarget: WorldFocusTarget | null;
+  selectedTarget: WorldFocusTarget | null;
+  crystals: number;
+  crystalsAwardedByGame: Partial<Record<GameId, boolean>>;
+  reducedMotion: boolean;
+  onHover: (target: WorldFocusTarget | null) => void;
+  onSelect: (target: WorldFocusTarget) => void;
+  onClearSelection: () => void;
+}) {
+  return (
+    <Canvas
+      dpr={[1, 1.5]}
+      camera={{
+        position: reducedMotion ? [0, 0.15, 13.0] : [0, 0.72, 17.5],
+        fov: 46,
+        near: 0.1,
+        far: 95,
+      }}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      onPointerMissed={() => onClearSelection()}
+    >
+      <WorldSceneContent
+        hoveredTarget={hoveredTarget}
+        selectedTarget={selectedTarget}
+        crystals={crystals}
+        crystalsAwardedByGame={crystalsAwardedByGame}
+        reducedMotion={reducedMotion}
+        onHover={onHover}
+        onSelect={onSelect}
+      />
     </Canvas>
   );
 }

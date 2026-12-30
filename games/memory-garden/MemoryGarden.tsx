@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { Difficulty, GameProps } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { playTone } from '@/lib/audio/soundEffects';
@@ -60,11 +60,29 @@ export default function MemoryGarden({
   const startedAt = useRef<number | null>(null);
   const completedRef = useRef(false);
   const locked = useRef(false);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const [cards, setCards] = useState<Card[]>(() => createDeck(difficulty, 3));
+  const [cards, setCards] = useState<Card[]>(() =>
+    createDeck(difficulty, Math.floor(Math.random() * 10000))
+  );
   const [selected, setSelected] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [matchedPairs, setMatchedPairs] = useState(0);
+
+  function handleGridKeyDown(
+    e: KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) {
+    const cols = 4;
+    let next = idx;
+    if (e.key === 'ArrowRight') next = (idx + 1) % cards.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + cards.length) % cards.length;
+    else if (e.key === 'ArrowDown') next = Math.min(cards.length - 1, idx + cols);
+    else if (e.key === 'ArrowUp') next = Math.max(0, idx - cols);
+    else return;
+    e.preventDefault();
+    cardRefs.current[next]?.focus();
+  }
 
   useEffect(() => {
     startedAt.current = Date.now();
@@ -170,14 +188,18 @@ export default function MemoryGarden({
           totalPairs === 8 ? 'grid-cols-4' : 'grid-cols-4'
         }`}
       >
-        {cards.map((card) => {
+        {cards.map((card, idx) => {
           const revealed = selected.includes(card.id) || card.matched;
           return (
             <button
               key={card.id}
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
               type="button"
               onClick={() => selectCard(card.id)}
-              disabled={card.matched}
+              onKeyDown={(e) => handleGridKeyDown(e, idx)}
+              aria-disabled={card.matched}
               aria-pressed={revealed}
               aria-label={
                 card.matched
@@ -186,7 +208,7 @@ export default function MemoryGarden({
                   ? `Revealed ${card.label}`
                   : `Hidden garden tile ${card.id + 1}`
               }
-              className={`flex aspect-square items-center justify-center rounded-2xl border text-3xl ${
+              className={`flex aspect-square items-center justify-center rounded-2xl border text-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B978] ${
                 reducedMotion ? '' : 'transition-all duration-200'
               } ${
                 card.matched
@@ -201,6 +223,9 @@ export default function MemoryGarden({
           );
         })}
       </div>
+      <p className="text-center text-[11px] text-slate-400">
+        Keyboard: Arrow keys move · Enter flips tile
+      </p>
     </section>
   );
 }

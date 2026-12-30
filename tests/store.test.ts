@@ -19,7 +19,7 @@ Object.defineProperty(globalThis, 'localStorage', {
   configurable: true,
 });
 
-const { useAppStore } = await import('../store/useAppStore');
+const { useAppStore, getLocalDateKey } = await import('../store/useAppStore');
 
 beforeEach(() => {
   memoryStorage.clear();
@@ -84,8 +84,58 @@ test('completing all five games unlocks first-game and all-islands-explored achi
   assert.ok(explorerBadge?.unlockedAt);
 });
 
-test('recordShantiSession unlocks shanti-pause and resetDemoData clears progress', () => {
-  useAppStore.getState().recordShantiSession();
+test('scoring zero or below pass mark does not award a crystal', () => {
+  const zeroRun = useAppStore.getState().recordGameCompletion('logic-forge', {
+    score: 0,
+    accuracy: 0,
+    durationSeconds: 18,
+  });
+  assert.equal(zeroRun.passed, false);
+  assert.equal(zeroRun.awardedCrystal, false);
+  assert.equal(useAppStore.getState().crystals, 0);
+  assert.equal(useAppStore.getState().crystalsAwardedByGame['logic-forge'], undefined);
+
+  const lowRun = useAppStore.getState().recordGameCompletion('logic-forge', {
+    score: 2,
+    accuracy: 40,
+    durationSeconds: 20,
+  });
+  assert.equal(lowRun.passed, false);
+  assert.equal(lowRun.awardedCrystal, false);
+  assert.equal(useAppStore.getState().crystals, 0);
+
+  const passRun = useAppStore.getState().recordGameCompletion('logic-forge', {
+    score: 4,
+    accuracy: 80,
+    durationSeconds: 25,
+  });
+  assert.equal(passRun.passed, true);
+  assert.equal(passRun.awardedCrystal, true);
+  assert.equal(useAppStore.getState().crystals, 1);
+});
+
+test('bonus extra games save under unique IDs without awarding main crystals', () => {
+  useAppStore.getState().recordPracticeCompletion(
+    'archers-choice',
+    'agni',
+    'The Archer’s Choice',
+    { score: 6, accuracy: 100, durationSeconds: 32 },
+    'medium'
+  );
+  const state = useAppStore.getState();
+  assert.equal(state.crystals, 0);
+  assert.equal(state.crystalsAwardedByGame['logic-forge'], undefined);
+  assert.equal(state.sessions[0]?.gameId, 'archers-choice');
+  assert.equal(state.lastActiveDate, getLocalDateKey());
+});
+
+test('recordShantiSession requires 30s minimum before logging and unlocking badge', () => {
+  const tooShort = useAppStore.getState().recordShantiSession(10);
+  assert.equal(tooShort.logged, false);
+  assert.equal(useAppStore.getState().mindfulnessCount, 0);
+
+  const valid = useAppStore.getState().recordShantiSession(60);
+  assert.equal(valid.logged, true);
   const pauseBadge = useAppStore
     .getState()
     .achievements.find((a) => a.id === 'shanti-pause');
