@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, type ComponentType } from 'react';
@@ -46,6 +47,7 @@ type Phase = 'intro' | 'playing' | 'results';
 export function GameShell({ game }: { game: GameMeta }) {
   const { navigateWithFlow } = useRouteFlow();
   const hydrated = useHydrated();
+
   const saved = useAppStore((s) => s.settings.difficulty);
   const reducedMotion = useAppStore((s) => s.settings.reducedMotion);
   const untimedMode = useAppStore((s) => s.settings.untimedMode);
