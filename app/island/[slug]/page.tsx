@@ -6,7 +6,6 @@ import { FlowLink } from '@/components/layout/FlowLink';
 import { ExploreDeeper } from '@/components/world/ExploreDeeper';
 import { IslandDiorama } from '@/components/world/IslandDiorama';
 import { IslandLaunchPanel } from '@/components/world/IslandLaunchPanel';
-import { KrishnaGuide } from '@/components/krishna/KrishnaGuide';
 
 export function generateStaticParams() {
   return ISLANDS.map((island) => ({ slug: island.slug }));
@@ -44,12 +43,6 @@ async function IslandContent({
 
         <div className="pointer-events-auto mt-48 space-y-3 sm:mt-56 lg:mt-4 lg:ml-auto lg:w-[460px]">
           <IslandLaunchPanel island={island} game={game} />
-          <KrishnaGuide
-            message={`Welcome to ${island.name}. Inspect the ${island.elementLabel.toLowerCase()} realm, choose your pace, and enter ${game.title} whenever ready.`}
-            recommendationHref="/shanti"
-            recommendationLabel="Pause in Shanti Sthal"
-            dismissible
-          />
         </div>
       </div>
 
