@@ -1,5 +1,5 @@
-import WorldMap from '@/components/world/WorldMap';
+import { WorldExplorer } from '@/components/world/WorldExplorer';
 
 export default function WorldPage() {
-  return <WorldMap />;
+  return <WorldExplorer />;
 }

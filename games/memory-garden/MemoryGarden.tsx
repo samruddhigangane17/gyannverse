@@ -1,311 +1,231 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import type { Difficulty, GameProps } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
-import RewardPopup from '@/components/rewards/RewardPopup';
+import { playTone } from '@/lib/audio/soundEffects';
 
 type Card = {
   id: number;
   symbol: string;
+  label: string;
   matched: boolean;
 };
 
-const symbols = ['🌸', '🌿', '🌻', '🍀', '🌷', '🌼'];
+const ALL_SYMBOLS = [
+  { symbol: '🌸', label: 'Lotus blossom' },
+  { symbol: '🌿', label: 'Forest fern' },
+  { symbol: '🌻', label: 'Sun petal' },
+  { symbol: '🍀', label: 'Clover leaf' },
+  { symbol: '🌷', label: 'Garden tulip' },
+  { symbol: '🌼', label: 'Golden daisy' },
+  { symbol: '🪷', label: 'Sacred lotus' },
+  { symbol: '🪴', label: 'Sprouting herb' },
+];
 
-export default function MemoryGarden() {
-  const recordGameCompletion = useAppStore(
-    (state) => state.recordGameCompletion
-  );
+const PAIR_COUNT: Record<Difficulty, number> = {
+  easy: 4,
+  medium: 6,
+  hard: 8,
+};
+
+function createDeck(difficulty: Difficulty, seedOffset = 0): Card[] {
+  const count = PAIR_COUNT[difficulty];
+  const chosen = ALL_SYMBOLS.slice(0, count);
+  const deck = [...chosen, ...chosen].map((item, id) => ({
+    id,
+    symbol: item.symbol,
+    label: item.label,
+    matched: false,
+  }));
+
+  let s = (count * 17 + seedOffset + 1) * 48271;
+  for (let i = deck.length - 1; i > 0; i--) {
+    s = (s * 48271) % 2147483647;
+    const j = s % (i + 1);
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+export default function MemoryGarden({
+  difficulty = 'medium',
+  onComplete,
+  onExit,
+}: Partial<GameProps>) {
+  const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const reducedMotion = useAppStore((s) => s.settings.reducedMotion);
+  const totalPairs = PAIR_COUNT[difficulty];
 
   const startedAt = useRef<number | null>(null);
-  const saved = useRef(false);
+  const completedRef = useRef(false);
   const locked = useRef(false);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const [cards, setCards] = useState<Card[]>([]);
+  const [cards, setCards] = useState<Card[]>(() =>
+    createDeck(difficulty, Math.floor(Math.random() * 10000))
+  );
   const [selected, setSelected] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
   const [matchedPairs, setMatchedPairs] = useState(0);
-  const [awarded, setAwarded] = useState(false);
-  const [showReward, setShowReward] = useState(false);
+
+  function handleGridKeyDown(
+    e: KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) {
+    const cols = 4;
+    let next = idx;
+    if (e.key === 'ArrowRight') next = (idx + 1) % cards.length;
+    else if (e.key === 'ArrowLeft') next = (idx - 1 + cards.length) % cards.length;
+    else if (e.key === 'ArrowDown') next = Math.min(cards.length - 1, idx + cols);
+    else if (e.key === 'ArrowUp') next = Math.max(0, idx - cols);
+    else return;
+    e.preventDefault();
+    cardRefs.current[next]?.focus();
+  }
 
   useEffect(() => {
     startedAt.current = Date.now();
-
-    const shuffled = [...symbols, ...symbols]
-      .map((symbol, id) => ({
-        id,
-        symbol,
-        matched: false,
-      }))
-      .sort(() => Math.random() - 0.5);
-
-    setCards(shuffled);
   }, []);
 
   function selectCard(id: number) {
-    if (locked.current || saved.current) return;
+    if (locked.current || completedRef.current) return;
 
     const card = cards.find((item) => item.id === id);
-
-    if (!card || card.matched || selected.includes(id)) {
-      return;
-    }
+    if (!card || card.matched || selected.includes(id)) return;
 
     const nextSelected = [...selected, id];
     setSelected(nextSelected);
+    playTone(440, 0.12, 0.03, 'sine', soundEnabled);
 
     if (nextSelected.length !== 2) return;
 
     locked.current = true;
-    setMoves((previous) => previous + 1);
+    const nextMoves = moves + 1;
+    setMoves(nextMoves);
 
-    const first = cards.find(
-      (item) => item.id === nextSelected[0]
-    );
-
-    const second = cards.find(
-      (item) => item.id === nextSelected[1]
-    );
+    const first = cards.find((item) => item.id === nextSelected[0]);
+    const second = cards.find((item) => item.id === nextSelected[1]);
 
     if (first?.symbol === second?.symbol) {
-      setTimeout(() => {
-        setCards((previous) =>
-          previous.map((item) =>
-            nextSelected.includes(item.id)
-              ? { ...item, matched: true }
-              : item
+      window.setTimeout(() => {
+        const nextMatched = matchedPairs + 1;
+        setCards((prev) =>
+          prev.map((item) =>
+            nextSelected.includes(item.id) ? { ...item, matched: true } : item
           )
         );
+        setMatchedPairs(nextMatched);
+        setSelected([]);
+        locked.current = false;
+        playTone(659.25, 0.24, 0.05, 'triangle', soundEnabled);
 
-        setMatchedPairs((previous) => previous + 1);
-        setSelected([]);
-        locked.current = false;
-      }, 500);
+        if (nextMatched >= totalPairs && !completedRef.current) {
+          completedRef.current = true;
+          const accuracy = Math.min(
+            100,
+            Math.round((totalPairs / Math.max(nextMoves, 1)) * 100)
+          );
+          const durationSeconds = Math.max(
+            1,
+            Math.round((Date.now() - (startedAt.current ?? Date.now())) / 1000)
+          );
+          onComplete?.({
+            score: accuracy,
+            accuracy,
+            durationSeconds,
+          });
+        }
+      }, 360);
     } else {
-      setTimeout(() => {
+      window.setTimeout(() => {
         setSelected([]);
         locked.current = false;
-      }, 800);
+      }, 650);
     }
   }
 
-  const completed =
-    cards.length > 0 &&
-    cards.every((card) => card.matched);
-
-  useEffect(() => {
-    if (!completed || saved.current) return;
-
-    saved.current = true;
-
-    const accuracy = Math.round(
-      (symbols.length / Math.max(moves, 1)) * 100
-    );
-
-    const durationSeconds = Math.max(
-      1,
-      Math.round(
-        (Date.now() - (startedAt.current ?? Date.now())) /
-          1000
-      )
-    );
-
-    const result = recordGameCompletion(
-      'memory-garden',
-      {
-        score: accuracy,
-        accuracy,
-        durationSeconds,
-      }
-    );
-
-    setAwarded(result.awardedCrystal);
-    setShowReward(true);
-  }, [completed, moves, recordGameCompletion]);
-
   return (
-    <div className="relative mx-auto max-w-3xl overflow-hidden rounded-3xl border border-green-200 bg-gradient-to-br from-green-50 via-emerald-50 to-lime-100 p-6 text-green-900 shadow-xl md:p-10">
-
-      {showReward && (
-        <RewardPopup
-          awarded={awarded}
-          onClose={() => setShowReward(false)}
-        />
-      )}
-
-      {/* Decorative garden background */}
-
-      <div className="pointer-events-none absolute right-0 top-0 text-8xl opacity-10">
-        🌿
-      </div>
-
-      <div className="pointer-events-none absolute bottom-0 left-0 text-8xl opacity-10">
-        🌸
-      </div>
-
-      {/* Game heading */}
-
-      <div className="relative text-center">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-green-600">
-          Prithvi Island
-        </p>
-
-        <h2 className="mt-2 text-3xl font-bold md:text-4xl">
-          🌱 Memory Garden
-        </h2>
-
-        <p className="mt-3 text-green-700">
-          Discover the hidden flowers and match every pair.
-        </p>
-      </div>
-
-      {/* Game statistics */}
-
-      <div className="relative mt-8 grid grid-cols-2 gap-4">
-
-        <div className="rounded-2xl border border-green-200 bg-white/70 p-4 text-center shadow-sm">
-          <p className="text-sm text-green-600">
-            Moves
+    <section
+      aria-labelledby="memory-garden-heading"
+      className="space-y-6 rounded-2xl border border-emerald-400/25 bg-[#122626]/90 p-6 text-slate-100 shadow-xl backdrop-blur sm:p-8"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">
+            Prithvi · Memory Garden ({difficulty})
           </p>
-
-          <p className="mt-1 text-3xl font-bold">
-            {moves}
-          </p>
+          <h2 id="memory-garden-heading" className="mt-1 text-2xl font-semibold text-white">
+            Match the sacred botanical pairs
+          </h2>
         </div>
-
-        <div className="rounded-2xl border border-green-200 bg-white/70 p-4 text-center shadow-sm">
-          <p className="text-sm text-green-600">
-            Matched Pairs
-          </p>
-
-          <p className="mt-1 text-3xl font-bold">
-            {matchedPairs}/6
-          </p>
-        </div>
-
-      </div>
-
-      {/* Progress bar */}
-
-      <div className="mt-6">
-
-        <div className="mb-2 flex justify-between text-sm font-medium">
-          <span>Garden Progress</span>
-
+        <div className="flex items-center gap-4 text-xs text-slate-300">
+          <span>Moves: {moves}</span>
           <span>
-            {Math.round((matchedPairs / 6) * 100)}%
+            Pairs: {matchedPairs}/{totalPairs}
           </span>
+          {onExit ? (
+            <button
+              type="button"
+              onClick={onExit}
+              className="min-h-9 rounded-lg border border-white/20 px-3 py-1 text-xs font-medium text-slate-200 hover:bg-white/10"
+            >
+              Exit
+            </button>
+          ) : null}
         </div>
-
-        <div className="h-3 overflow-hidden rounded-full bg-green-200">
-
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-green-500 to-emerald-400 transition-all duration-500"
-            style={{
-              width: `${(matchedPairs / 6) * 100}%`,
-            }}
-          />
-
-        </div>
-
       </div>
 
-      {/* Memory cards */}
+      <div className="h-2.5 overflow-hidden rounded-full bg-white/10">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-300"
+          style={{ width: `${Math.round((matchedPairs / totalPairs) * 100)}%` }}
+        />
+      </div>
 
-      <div className="relative mx-auto mt-8 grid max-w-xl grid-cols-4 gap-3 md:gap-4">
-
-        {cards.map((card) => {
-          const revealed =
-            selected.includes(card.id) || card.matched;
-
+      <div
+        className={`mx-auto grid max-w-xl gap-3 ${
+          totalPairs === 8 ? 'grid-cols-4' : 'grid-cols-4'
+        }`}
+      >
+        {cards.map((card, idx) => {
+          const revealed = selected.includes(card.id) || card.matched;
           return (
             <button
               key={card.id}
+              ref={(el) => {
+                cardRefs.current[idx] = el;
+              }}
               type="button"
               onClick={() => selectCard(card.id)}
-              disabled={card.matched}
+              onKeyDown={(e) => handleGridKeyDown(e, idx)}
+              aria-disabled={card.matched}
+              aria-pressed={revealed}
               aria-label={
                 card.matched
-                  ? `Matched ${card.symbol}`
+                  ? `Matched ${card.label}`
                   : revealed
-                  ? card.symbol
-                  : 'Hidden garden card'
+                  ? `Revealed ${card.label}`
+                  : `Hidden garden tile ${card.id + 1}`
               }
-              className="group aspect-square rounded-2xl focus:outline-none focus:ring-4 focus:ring-green-400"
-              style={{
-                perspective: '1000px',
-              }}
+              className={`flex aspect-square items-center justify-center rounded-2xl border text-3xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D8B978] ${
+                reducedMotion ? '' : 'transition-all duration-200'
+              } ${
+                card.matched
+                  ? 'border-emerald-400/70 bg-emerald-500/20 shadow-[0_0_20px_rgba(52,211,153,0.25)]'
+                  : revealed
+                  ? 'border-[#D8B978] bg-[#211C3B] scale-[1.02]'
+                  : 'border-emerald-300/25 bg-[#0F1B24] hover:border-emerald-300/60 hover:bg-[#172C33]'
+              }`}
             >
-              <div
-                className="relative h-full w-full transition-transform duration-500"
-                style={{
-                  transformStyle: 'preserve-3d',
-                  transform: revealed
-                    ? 'rotateY(180deg)'
-                    : 'rotateY(0deg)',
-                }}
-              >
-
-                {/* Front side */}
-
-                <div
-                  className="absolute inset-0 flex items-center justify-center rounded-2xl border border-green-300 bg-gradient-to-br from-green-300 to-emerald-500 text-3xl shadow-md transition group-hover:from-green-400 group-hover:to-emerald-600"
-                  style={{
-                    backfaceVisibility: 'hidden',
-                  }}
-                >
-                  <span className="drop-shadow-md">
-                    🌿
-                  </span>
-                </div>
-
-                {/* Back side */}
-
-                <div
-                  className={`absolute inset-0 flex items-center justify-center rounded-2xl border text-3xl shadow-md md:text-5xl ${
-                    card.matched
-                      ? 'border-emerald-400 bg-emerald-100'
-                      : 'border-green-200 bg-white'
-                  }`}
-                  style={{
-                    backfaceVisibility: 'hidden',
-                    transform: 'rotateY(180deg)',
-                  }}
-                >
-                  {card.symbol}
-                </div>
-
-              </div>
+              <span aria-hidden="true">{revealed ? card.symbol : '✦'}</span>
             </button>
           );
         })}
-
       </div>
-
-      {/* Completion message */}
-
-      {completed && (
-        <div className="mt-8 rounded-2xl border border-emerald-300 bg-emerald-100 p-5 text-center">
-
-          <p className="text-xl font-bold text-emerald-800">
-            🎉 Garden Completed!
-          </p>
-
-          <p className="mt-2 text-sm text-emerald-700">
-            You discovered all six pairs in {moves} moves.
-          </p>
-
-        </div>
-      )}
-
-      {/* Instructions */}
-
-      {!completed && (
-        <p className="mt-8 text-center text-sm text-green-700">
-          ✨ Match two identical flowers to grow your garden.
-        </p>
-      )}
-
-    </div>
+      <p className="text-center text-[11px] text-slate-400">
+        Keyboard: Arrow keys move · Enter flips tile
+      </p>
+    </section>
   );
 }

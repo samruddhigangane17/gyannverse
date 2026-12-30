@@ -25,6 +25,19 @@ export type GameId =
   | 'focus-finder'
   | 'cosmic-shapes';
 
+export type ExtraGameId =
+  | 'vrindavan-echoes'
+  | 'kurukshetra-path'
+  | 'chariots-dilemma'
+  | 'archers-choice'
+  | 'yamuna-ripples'
+  | 'krishnas-reframe'
+  | 'monsoon-ferryman'
+  | 'chariots-reins'
+  | 'flutes-stillness'
+  | 'sudarshana-mandala'
+  | 'cosmic-zoom-out';
+
 export type MemberRoleId = 'M1' | 'M2' | 'M3' | 'M4' | 'M5';
 
 export interface IslandConfig {
@@ -32,8 +45,11 @@ export interface IslandConfig {
   name: string;
   elementLabel: string;
   subtitle: string;
+  skillDomain: string;
   description: string;
+  lore: string;
   accentHex: string;
+  secondaryHex: string;
   gameId: GameId;
   owner: MemberRoleId;
 }
@@ -49,8 +65,9 @@ export interface GameMeta {
 
 export interface SessionRecord {
   id: string;
-  gameId: GameId;
+  gameId: GameId | ExtraGameId;
   islandSlug: IslandSlug;
+  title?: string;
   difficulty: Difficulty;
   score: number;
   accuracy?: number;
@@ -60,16 +77,22 @@ export interface SessionRecord {
 
 export interface UserSettings {
   soundEnabled: boolean;
+  soundVolume?: number;
   difficulty: Difficulty;
   reducedMotion: boolean;
   untimedMode: boolean;
+  highContrast?: boolean;
+  seekerName?: string;
+  guardianElement?: IslandSlug;
 }
 
 export type AchievementId =
   | 'first-game'
   | 'all-islands-explored'
   | 'shanti-pause'
-  | 'streak-3';
+  | 'streak-3'
+  | 'steady-practitioner'
+  | 'deep-mastery';
 
 export interface Achievement {
   id: AchievementId;
@@ -77,3 +100,11 @@ export interface Achievement {
   description: string;
   unlockedAt?: string;
 }
+
+export type ShantiActivityId =
+  | 'breathe-lotus'
+  | 'ripple-meditation'
+  | 'sound-nature'
+  | 'mindful-observation'
+  | 'one-minute-pause'
+  | 'meta-awareness';
