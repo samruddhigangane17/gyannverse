@@ -32,6 +32,7 @@ export type ExtraGameId =
   | 'archers-choice'
   | 'yamuna-ripples'
   | 'krishnas-reframe'
+  | 'monsoon-ferryman'
   | 'chariots-reins'
   | 'flutes-stillness'
   | 'sudarshana-mandala'

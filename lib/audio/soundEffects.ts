@@ -254,11 +254,21 @@ export function syncCosmicPad(shouldPlay: boolean) {
   }
 }
 
-export type MixerChannelId = 'stream' | 'rain' | 'chimes' | 'bansuri' | 'ambientPad';
+export type AudioTrackChannelId =
+  | 'bansuri'
+  | 'ambientPad'
+  | 'forestBirds'
+  | 'celestialChoir'
+  | 'deepDrift';
 
-const TRACK_SOURCES: Record<'bansuri' | 'ambientPad', string> = {
+export type MixerChannelId = 'stream' | 'rain' | 'chimes' | AudioTrackChannelId;
+
+const TRACK_SOURCES: Record<AudioTrackChannelId, string> = {
   bansuri: '/audio/guided-meditation-full.mp3',
   ambientPad: '/audio/guided-meditation-short.mp3',
+  forestBirds: '/audio/forest-birdsong.mp3',
+  celestialChoir: '/audio/celestial-choir-harp.mp3',
+  deepDrift: '/audio/deep-space-pad.mp3',
 };
 
 export class LayeredShantiMixer {
@@ -266,7 +276,7 @@ export class LayeredShantiMixer {
   private rainNodes: { src: AudioBufferSourceNode; filter: BiquadFilterNode; gain: GainNode } | null = null;
   private chimesTimer: number | null = null;
   private chimesGainValue = 0;
-  private trackPlayers: Partial<Record<'bansuri' | 'ambientPad', HTMLAudioElement>> = {};
+  private trackPlayers: Partial<Record<AudioTrackChannelId, HTMLAudioElement>> = {};
 
   private createNoiseBuffer(ctx: AudioContext): AudioBuffer {
     const bufferSize = ctx.sampleRate * 2;
@@ -354,11 +364,11 @@ export class LayeredShantiMixer {
       return;
     }
 
-    // Real meditation audio tracks (Bansuri Flute & Calm Ambient Pad)
+    // Real meditation audio tracks (Bansuri Flute, Calm Pad, Forest Birdsong, Celestial Choir, Deep Space Pad)
     this.setAudioTrackChannel(channel, clamped);
   }
 
-  private setAudioTrackChannel(key: 'bansuri' | 'ambientPad', level: number) {
+  private setAudioTrackChannel(key: AudioTrackChannelId, level: number) {
     if (typeof window === 'undefined' || typeof Audio === 'undefined') return;
     const existing = this.trackPlayers[key];
     if (level <= 0.01) {
@@ -391,7 +401,7 @@ export class LayeredShantiMixer {
     else this.rainNodes = null;
   }
 
-  private stopTrack(key: 'bansuri' | 'ambientPad') {
+  private stopTrack(key: AudioTrackChannelId) {
     const player = this.trackPlayers[key];
     if (!player) return;
     try {
@@ -403,8 +413,9 @@ export class LayeredShantiMixer {
   stopAll() {
     this.stopNoise('stream');
     this.stopNoise('rain');
-    this.stopTrack('bansuri');
-    this.stopTrack('ambientPad');
+    (Object.keys(TRACK_SOURCES) as AudioTrackChannelId[]).forEach((key) =>
+      this.stopTrack(key)
+    );
     this.chimesGainValue = 0;
     if (this.chimesTimer !== null) {
       window.clearInterval(this.chimesTimer);

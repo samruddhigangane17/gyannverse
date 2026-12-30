@@ -236,6 +236,9 @@ export function ShantiSanctuary() {
     chimes: 0,
     bansuri: 0,
     ambientPad: 0,
+    forestBirds: 0,
+    celestialChoir: 0,
+    deepDrift: 0,
   });
   const [voiceCuesOn, setVoiceCuesOn] = useState(false);
   const [rippleAudioOn, setRippleAudioOn] = useState(false);
@@ -392,6 +395,9 @@ export function ShantiSanctuary() {
       chimes: 'Temple Chimes',
       bansuri: 'Bansuri Flute Meditation',
       ambientPad: 'Cosmic Calm Pad',
+      forestBirds: 'Forest Birdsong Dawn',
+      celestialChoir: 'Celestial Choir & Harp',
+      deepDrift: 'Deep Cosmic Drift',
     };
     setStatusMessage(
       level > 0.02
@@ -412,7 +418,16 @@ export function ShantiSanctuary() {
     setOpenPauseSeconds(0);
     mixerRef.current?.stopAll();
     stopSpeechCues();
-    setMixerLevels({ stream: 0, rain: 0, chimes: 0, bansuri: 0, ambientPad: 0 });
+    setMixerLevels({
+      stream: 0,
+      rain: 0,
+      chimes: 0,
+      bansuri: 0,
+      ambientPad: 0,
+      forestBirds: 0,
+      celestialChoir: 0,
+      deepDrift: 0,
+    });
     setStatusMessage('All Shanti Sthal timers and audio stopped.');
   }
 
@@ -1101,6 +1116,9 @@ export function ShantiSanctuary() {
                             [
                               { id: 'bansuri', label: 'Bansuri Flute Meditation (6:06)' },
                               { id: 'ambientPad', label: 'Cosmic Calm Pad (0:53)' },
+                              { id: 'forestBirds', label: 'Forest Birdsong Dawn (2:23)' },
+                              { id: 'celestialChoir', label: 'Celestial Choir & Harp (3:46)' },
+                              { id: 'deepDrift', label: 'Deep Cosmic Drift (2:24)' },
                               { id: 'stream', label: 'Mountain Stream' },
                               { id: 'rain', label: 'Night Rain' },
                               { id: 'chimes', label: 'Temple Chimes' },

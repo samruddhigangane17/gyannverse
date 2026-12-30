@@ -102,3 +102,20 @@ test('Focus Guide follows non-clinical wording and includes drivers and exercise
   assert.match(focusData, /The 5-Minute Meta-Awareness Drill/);
   assert.match(focusData, /Quality Sleep \(7–8 Hours\)/);
 });
+
+test('Monsoon Ferryman is registered on Jal without banned clinical terms and keeps bonus completion separate', () => {
+  const indexSource = readFileSync(
+    path.join(process.cwd(), 'games/core/index.ts'),
+    'utf8'
+  );
+  const ferrySource = readFileSync(
+    path.join(process.cwd(), 'games/core/MonsoonFerryman.tsx'),
+    'utf8'
+  );
+  assert.match(indexSource, /id: 'monsoon-ferryman', island: 'jal'/);
+  assert.match(ferrySource, /recordPracticeCompletion\(\s*'monsoon-ferryman'/);
+  const lower = ferrySource.toLowerCase();
+  for (const term of BANNED_CLINICAL_TERMS) {
+    assert.equal(lower.includes(term), false, `Unexpected clinical term "${term}"`);
+  }
+});
