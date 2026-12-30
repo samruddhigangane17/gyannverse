@@ -8,6 +8,7 @@ import { ArrowRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
 import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
 import { syncCosmicPad } from '@/lib/audio/soundEffects';
+import { getIslandBySlug } from '@/lib/data/islands';
 import { useAppStore } from '@/store/useAppStore';
 
 const LandingUniverseScene = dynamic(
@@ -25,8 +26,21 @@ export function CinematicLanding() {
   const hydrated = useHydrated();
   const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const crystals = useAppStore((s) => s.crystals);
+  const sessions = useAppStore((s) => s.sessions);
+  const mindfulnessCount = useAppStore((s) => s.mindfulnessCount);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const reducedMotion = hydrated ? storedReducedMotion : false;
+  const isReturning =
+    hydrated && (sessions.length > 0 || crystals > 0 || mindfulnessCount > 0);
+  const lastSessionIsland = sessions[0]?.islandSlug
+    ? getIslandBySlug(sessions[0].islandSlug)
+    : undefined;
+  const continueHref = lastSessionIsland
+    ? `/island/${lastSessionIsland.slug}`
+    : mindfulnessCount > 0 && sessions.length === 0
+    ? '/shanti'
+    : '/world';
 
   const [warping, setWarping] = useState(false);
   const [motionPaused, setMotionPaused] = useState(false);
@@ -38,13 +52,26 @@ export function CinematicLanding() {
     return () => syncCosmicPad(false);
   }, [hydrated, soundEnabled]);
 
-  function handleEnterYukti() {
+  function navigateEntrance(targetHref: string, label: string) {
     if (warping) return;
     setWarping(true);
-    navigateWithFlow('/story', {
-      label: 'Diving Into the Universe',
+    navigateWithFlow(targetHref, {
+      label,
       delayMs: 420,
     });
+  }
+
+  function handleEnterYukti() {
+    if (isReturning) {
+      navigateEntrance(
+        continueHref,
+        lastSessionIsland
+          ? `Returning to ${lastSessionIsland.name}`
+          : 'Returning to Yukti'
+      );
+      return;
+    }
+    navigateEntrance('/story', 'Diving Into the Universe');
   }
 
   return (
@@ -160,7 +187,7 @@ export function CinematicLanding() {
           </div>
         </div>
 
-        {/* Single Minimal Enter Trigger */}
+        {/* Single Minimal Enter / Continue Trigger */}
         <motion.button
           type="button"
           onClick={handleEnterYukti}
@@ -169,12 +196,33 @@ export function CinematicLanding() {
           transition={{ duration: 0.9, delay: 0.35 }}
           className="group mt-3 inline-flex min-h-11 items-center gap-2.5 rounded-full border border-[#D8B978]/45 bg-[#0A0C22]/55 px-7 py-2.5 text-xs font-semibold uppercase tracking-[0.28em] text-[#EFE4C8] shadow-[0_0_24px_rgba(216,185,120,0.16)] backdrop-blur-md transition duration-300 hover:border-[#FDE68A]/80 hover:bg-[#19163A]/75 hover:text-white hover:shadow-[0_0_30px_rgba(216,185,120,0.34)] sm:mt-4"
         >
-          <span>Enter Yukti</span>
+          <span>
+            {isReturning ? 'Continue Where You Left Off' : 'Enter Yukti'}
+          </span>
           <ArrowRight
             className="h-3.5 w-3.5 text-[#D8B978] transition-transform duration-300 group-hover:translate-x-1"
             aria-hidden="true"
           />
         </motion.button>
+
+        {isReturning ? (
+          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium text-slate-300/85">
+            <button
+              type="button"
+              onClick={() => navigateEntrance('/world', 'Entering Panchabhoomi')}
+              className="rounded-full border border-white/15 bg-[#07091A]/55 px-3 py-1 transition hover:border-[#D8B978]/45 hover:text-[#EFE4C8]"
+            >
+              World Map
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateEntrance('/story', 'Replaying Yukti Story')}
+              className="rounded-full border border-white/15 bg-[#07091A]/55 px-3 py-1 transition hover:border-[#D8B978]/45 hover:text-[#EFE4C8]"
+            >
+              Watch Story Intro
+            </button>
+          </div>
+        ) : null}
       </motion.div>
 
       {/* Quiet WCAG Cosmic Audio & Motion Controls */}

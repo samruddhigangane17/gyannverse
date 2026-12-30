@@ -9,6 +9,7 @@ import {
   ArrowLeft,
   BookOpen,
   Brain,
+  ChevronDown,
   CloudRain,
   Eye,
   Flame,
@@ -34,7 +35,7 @@ import {
   MOOD_GUIDANCE,
   type ShantiMoodId,
 } from '@/lib/data/mahabharatSaar';
-import { useAppStore } from '@/store/useAppStore';
+import { MIN_MINDFULNESS_SECONDS, useAppStore } from '@/store/useAppStore';
 import {
   LayeredShantiMixer,
   playCrystalChime,
@@ -94,6 +95,18 @@ const ACTIVITIES: { id: ShantiActivityId; label: string; summary: string }[] = [
     summary:
       '30-minute deep study or reading block with a gentle check-in chime every 5 minutes: "Was my mind wandering?"',
   },
+];
+
+const PRIMARY_SHANTI_TABS: ShantiActivityId[] = [
+  'breathe-lotus',
+  'one-minute-pause',
+  'sound-nature',
+];
+
+const MORE_SHANTI_TABS: ShantiActivityId[] = [
+  'ripple-meditation',
+  'mindful-observation',
+  'meta-awareness',
 ];
 
 const OBSERVATION_STEPS = [
@@ -226,6 +239,8 @@ export function ShantiSanctuary() {
   });
   const [voiceCuesOn, setVoiceCuesOn] = useState(false);
   const [rippleAudioOn, setRippleAudioOn] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [practiceSeconds, setPracticeSeconds] = useState(0);
   const [mentorOpen, setMentorOpen] = useState(false);
   const [observationIdx, setObservationIdx] = useState(0);
   const [reflectionNote, setReflectionNote] = useState('');
@@ -328,11 +343,26 @@ export function ShantiSanctuary() {
   }, [metaRunning, isUntimed, recordShantiSession]);
 
   useEffect(() => {
+    if (view !== 'pond') return;
+    const id = window.setInterval(() => {
+      setPracticeSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [view]);
+
+  useEffect(() => {
     return () => {
       mixerRef.current?.stopAll();
       stopSpeechCues();
     };
   }, []);
+
+  function selectActivity(nextId: ShantiActivityId) {
+    setActivity(nextId);
+    setPracticeSeconds(0);
+    setMoreOpen(false);
+    setStatusMessage('');
+  }
 
   function triggerRipple(forceRippleSound = false) {
     setRippleKey((k) => k + 1);
@@ -341,6 +371,8 @@ export function ShantiSanctuary() {
 
   function enterLotusPond(targetActivity: ShantiActivityId) {
     setActivity(targetActivity);
+    setPracticeSeconds(0);
+    setMoreOpen(false);
     setView('pond');
     if (targetActivity === 'breathe-lotus') {
       setBreathRunning(true);
@@ -375,6 +407,7 @@ export function ShantiSanctuary() {
     setMetaPromptOpen(false);
     setVoiceCuesOn(false);
     setRippleAudioOn(false);
+    setPracticeSeconds(0);
     setPauseSecondsLeft(pausePresetSeconds);
     setOpenPauseSeconds(0);
     mixerRef.current?.stopAll();
@@ -385,12 +418,21 @@ export function ShantiSanctuary() {
 
   function handleCompletePauseEarly() {
     const elapsed = isUntimed
-      ? Math.max(5, openPauseSeconds)
-      : Math.max(5, pausePresetSeconds - pauseSecondsLeft);
+      ? openPauseSeconds
+      : pausePresetSeconds - pauseSecondsLeft;
+    const { logged } = recordShantiSession(elapsed);
+    if (!logged) {
+      const remaining = Math.max(1, MIN_MINDFULNESS_SECONDS - elapsed);
+      setStatusMessage(
+        `Pause quietly for at least ${MIN_MINDFULNESS_SECONDS}s before saving (${remaining}s left).`
+      );
+      return;
+    }
     setPauseRunning(false);
     setPauseSecondsLeft(pausePresetSeconds);
     setOpenPauseSeconds(0);
-    recordShantiSession(elapsed);
+    setPracticeSeconds(0);
+    playCrystalChime(soundEnabled);
     setStatusMessage('Mindful moment saved. Return whenever you like.');
   }
 
@@ -789,31 +831,87 @@ export function ShantiSanctuary() {
                 <span className="yukti-hud-corner yukti-hud-corner-bl" aria-hidden="true" />
                 <span className="yukti-hud-corner yukti-hud-corner-br" aria-hidden="true" />
 
-                <div
-                  className="flex flex-wrap gap-2"
-                  role="tablist"
-                  aria-label="Mindfulness activities"
-                >
-                  {ACTIVITIES.map((item) => {
-                    const selected = activity === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={selected}
-                        onClick={() => setActivity(item.id)}
-                        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                          selected
-                            ? 'border-[#FDE68A]/80 bg-gradient-to-r from-[#D8B978] to-[#B7893D] text-[#090B1A] shadow-[0_0_18px_rgba(216,185,120,0.38)]'
-                            : 'border-white/15 bg-[#080B20]/60 text-slate-200 hover:border-white/30 hover:bg-white/10'
+                <div className="space-y-2">
+                  <div
+                    className="flex flex-wrap items-center gap-2"
+                    role="tablist"
+                    aria-label="Mindfulness activities"
+                  >
+                    {PRIMARY_SHANTI_TABS.map((tabId) => {
+                      const item = ACTIVITIES.find((a) => a.id === tabId)!;
+                      const selected = activity === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => selectActivity(item.id)}
+                          className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                            selected
+                              ? 'border-[#FDE68A]/80 bg-gradient-to-r from-[#D8B978] to-[#B7893D] text-[#090B1A] shadow-[0_0_18px_rgba(216,185,120,0.38)]'
+                              : 'border-white/15 bg-[#080B20]/60 text-slate-200 hover:border-white/30 hover:bg-white/10'
+                          }`}
+                        >
+                          <ActivityTabIcon id={item.id} />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+
+                    <button
+                      type="button"
+                      aria-expanded={moreOpen}
+                      onClick={() => setMoreOpen((o) => !o)}
+                      className={`inline-flex min-h-9 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                        MORE_SHANTI_TABS.includes(activity)
+                          ? 'border-[#D8B978]/80 bg-[#D8B978]/20 text-[#EFE4C8]'
+                          : 'border-white/15 bg-[#080B20]/60 text-slate-200 hover:border-white/30 hover:bg-white/10'
+                      }`}
+                    >
+                      <span>
+                        {MORE_SHANTI_TABS.includes(activity)
+                          ? `More · ${activeMeta.label}`
+                          : 'More'}
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform ${
+                          moreOpen ? 'rotate-180' : ''
                         }`}
-                      >
-                        <ActivityTabIcon id={item.id} />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+
+                  {moreOpen ? (
+                    <div
+                      className="flex flex-wrap gap-2 rounded-2xl border border-white/10 bg-[#070918]/80 p-2"
+                      role="tablist"
+                      aria-label="More mindfulness practices"
+                    >
+                      {MORE_SHANTI_TABS.map((tabId) => {
+                        const item = ACTIVITIES.find((a) => a.id === tabId)!;
+                        const selected = activity === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={selected}
+                            onClick={() => selectActivity(item.id)}
+                            className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition ${
+                              selected
+                                ? 'border-[#FDE68A]/80 bg-gradient-to-r from-[#D8B978] to-[#B7893D] text-[#090B1A]'
+                                : 'border-white/15 bg-white/5 text-slate-200 hover:bg-white/10'
+                            }`}
+                          >
+                            <ActivityTabIcon id={item.id} />
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                 </div>
 
                 <div className="my-4 flex items-center gap-2 text-[#D8B978]/65" aria-hidden="true">
@@ -970,7 +1068,18 @@ export function ShantiSanctuary() {
                           <button
                             type="button"
                             onClick={() => {
-                              recordShantiSession(Math.max(30, (rippleKey - 1) * 10));
+                              const { logged } = recordShantiSession(practiceSeconds);
+                              if (!logged) {
+                                const left = Math.max(
+                                  1,
+                                  MIN_MINDFULNESS_SECONDS - practiceSeconds
+                                );
+                                setStatusMessage(
+                                  `Stay with ripple practice for at least ${MIN_MINDFULNESS_SECONDS}s before saving (${left}s left).`
+                                );
+                                return;
+                              }
+                              setPracticeSeconds(0);
                               playCrystalChime(soundEnabled);
                               setStatusMessage('Ripple meditation logged to your journey.');
                             }}
@@ -1048,7 +1157,18 @@ export function ShantiSanctuary() {
                         <button
                           type="button"
                           onClick={() => {
-                            recordShantiSession(60);
+                            const { logged } = recordShantiSession(practiceSeconds);
+                            if (!logged) {
+                              const left = Math.max(
+                                1,
+                                MIN_MINDFULNESS_SECONDS - practiceSeconds
+                              );
+                              setStatusMessage(
+                                `Listen mindfully for at least ${MIN_MINDFULNESS_SECONDS}s before logging (${left}s left).`
+                              );
+                              return;
+                            }
+                            setPracticeSeconds(0);
                             playCrystalChime(soundEnabled);
                             setStatusMessage('Soundscape pause logged to your journey.');
                           }}
@@ -1276,11 +1396,21 @@ export function ShantiSanctuary() {
                           <button
                             type="button"
                             onClick={() => {
-                              const logged = Math.max(30, metaElapsedSeconds);
+                              const { logged } = recordShantiSession(metaElapsedSeconds);
+                              if (!logged) {
+                                const left = Math.max(
+                                  1,
+                                  MIN_MINDFULNESS_SECONDS - metaElapsedSeconds
+                                );
+                                setStatusMessage(
+                                  `Focus for at least ${MIN_MINDFULNESS_SECONDS}s before saving your block (${left}s left).`
+                                );
+                                return;
+                              }
                               setMetaRunning(false);
                               setMetaElapsedSeconds(0);
                               setMetaPromptOpen(false);
-                              recordShantiSession(logged);
+                              setPracticeSeconds(0);
                               playCrystalChime(soundEnabled);
                               setStatusMessage('Deep focus block logged to your journey.');
                             }}

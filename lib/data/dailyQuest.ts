@@ -21,13 +21,18 @@ const QUEST_PROMPTS: Record<IslandSlug, string> = {
 };
 
 export function getTodayDateKey(now = new Date()): string {
-  return now.toISOString().slice(0, 10);
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 export function getDailyElementQuest(now = new Date()): DailyQuest {
   const dateKey = getTodayDateKey(now);
-  const daysSinceEpoch = Math.floor(now.getTime() / 86_400_000);
-  const island = ISLANDS[daysSinceEpoch % ISLANDS.length];
+  const localDayNumber = Math.floor(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86_400_000
+  );
+  const island = ISLANDS[localDayNumber % ISLANDS.length];
   const game = GAMES[island.gameId];
 
   return {
@@ -46,9 +51,11 @@ export function isDailyQuestCompleted(
   quest: DailyQuest,
   sessions: SessionRecord[]
 ): boolean {
-  return sessions.some(
-    (s) =>
-      s.islandSlug === quest.slug &&
-      s.completedAt.slice(0, 10) === quest.dateKey
-  );
+  return sessions.some((s) => {
+    const parsed = new Date(s.completedAt);
+    const localKey = Number.isNaN(parsed.getTime())
+      ? s.completedAt.slice(0, 10)
+      : getTodayDateKey(parsed);
+    return s.islandSlug === quest.slug && localKey === quest.dateKey;
+  });
 }

@@ -21,8 +21,9 @@ import FocusFinderGame from '@/games/focus-finder/FocusFinderGame';
 import LogicForgeGame from '@/games/logic-forge/LogicForgeGame';
 import MemoryGarden from '@/games/memory-garden/MemoryGarden';
 import { playCrystalChime } from '@/lib/audio/soundEffects';
+import { loadCheckIns } from '@/components/baseline/storage';
 import { getIslandBySlug } from '@/lib/data/islands';
-import { useAppStore } from '@/store/useAppStore';
+import { CRYSTAL_PASS_ACCURACY, useAppStore } from '@/store/useAppStore';
 import type { Difficulty, GameId, GameMeta, GameProps, GameResult } from '@/types';
 import { useHydrated } from './useHydrated';
 
@@ -49,15 +50,18 @@ export function GameShell({ game }: { game: GameMeta }) {
   const reducedMotion = useAppStore((s) => s.settings.reducedMotion);
   const untimedMode = useAppStore((s) => s.settings.untimedMode);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
+  const sessions = useAppStore((s) => s.sessions);
+  const crystalsAwardedByGame = useAppStore((s) => s.crystalsAwardedByGame);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const record = useAppStore((s) => s.recordGameCompletion);
 
   const [picked, setPicked] = useState<Difficulty | null>(null);
   const [phase, setPhase] = useState<Phase>('intro');
   const [runCount, setRunCount] = useState(1);
-  const [result, setResult] = useState<(GameResult & { crystal: boolean }) | null>(
-    null
-  );
+  const [baselineSkipped, setBaselineSkipped] = useState(false);
+  const [result, setResult] = useState<
+    (GameResult & { crystal: boolean; passed: boolean }) | null
+  >(null);
   const [showRewardModal, setShowRewardModal] = useState(false);
 
   const queryParam =
@@ -79,10 +83,12 @@ export function GameShell({ game }: { game: GameMeta }) {
     });
 
   const complete = (r: GameResult) => {
-    const { awardedCrystal } = record(game.id, r, difficulty);
-    playCrystalChime(soundEnabled);
-    setResult({ ...r, crystal: awardedCrystal });
-    setShowRewardModal(true);
+    const { awardedCrystal, passed } = record(game.id, r, difficulty);
+    if (passed) {
+      playCrystalChime(soundEnabled);
+    }
+    setResult({ ...r, crystal: awardedCrystal, passed });
+    setShowRewardModal(passed);
     setPhase('results');
   };
 
@@ -93,6 +99,18 @@ export function GameShell({ game }: { game: GameMeta }) {
       </div>
     );
   }
+
+  let hasBaselineSkippedFlag = baselineSkipped;
+  if (!hasBaselineSkippedFlag) {
+    try {
+      hasBaselineSkippedFlag = Boolean(localStorage.getItem('yukti-checkin-skipped'));
+    } catch {}
+  }
+  const showFirstGameBaseline =
+    phase === 'intro' &&
+    sessions.length === 0 &&
+    !hasBaselineSkippedFlag &&
+    loadCheckIns().length === 0;
 
   return (
     <div className="relative space-y-6">
@@ -183,6 +201,40 @@ export function GameShell({ game }: { game: GameMeta }) {
               <span className="yukti-hud-corner yukti-hud-corner-tr" aria-hidden="true" />
               <span className="yukti-hud-corner yukti-hud-corner-bl" aria-hidden="true" />
               <span className="yukti-hud-corner yukti-hud-corner-br" aria-hidden="true" />
+
+              {showFirstGameBaseline ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8B978]/35 bg-[#D8B978]/10 px-4 py-3 text-xs">
+                  <div>
+                    <p className="font-semibold text-[#EFE4C8]">
+                      Optional 30-second baseline before your first game
+                    </p>
+                    <p className="text-slate-300">
+                      Capture a quick starting snapshot (private &amp; local only).
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <FlowLink
+                      href={`/check-in?returnTo=${encodeURIComponent(`/play/${game.id}?difficulty=${difficulty}`)}`}
+                      flowLabel="Opening Quick Check-In"
+                      className="inline-flex min-h-8 items-center rounded-full bg-[#D8B978] px-3.5 py-1 text-xs font-bold text-[#090B1A] hover:bg-[#EFE4C8]"
+                    >
+                      Take 30s Check-In
+                    </FlowLink>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        try {
+                          localStorage.setItem('yukti-checkin-skipped', '1');
+                        } catch {}
+                        setBaselineSkipped(true);
+                      }}
+                      className="inline-flex min-h-8 items-center rounded-full border border-white/20 px-3 py-1 text-xs text-slate-300 hover:bg-white/10"
+                    >
+                      Skip
+                    </button>
+                  </div>
+                </div>
+              ) : null}
 
               <div className="space-y-2.5">
                 <p className="text-xs font-semibold uppercase tracking-widest text-slate-300">
@@ -285,7 +337,9 @@ export function GameShell({ game }: { game: GameMeta }) {
               <h2 className="text-2xl font-semibold text-white">
                 {result?.crystal
                   ? 'You awakened this island’s elemental crystal.'
-                  : 'Steady practice completed.'}
+                  : result?.passed || crystalsAwardedByGame[game.id]
+                  ? 'Steady practice completed.'
+                  : `Reach at least ${CRYSTAL_PASS_ACCURACY}% accuracy to awaken this island's crystal.`}
               </h2>
               <div className="flex flex-wrap gap-3 text-xs">
                 {result?.score !== undefined ? (

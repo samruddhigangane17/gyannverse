@@ -13,7 +13,8 @@ function shouldHidePrompt(pathname: string): boolean {
     pathname === '/world' ||
     pathname === '/shanti' ||
     pathname === '/check-in' ||
-    pathname.startsWith('/island/')
+    pathname.startsWith('/island/') ||
+    pathname.startsWith('/play/')
   ) {
     return true;
   }

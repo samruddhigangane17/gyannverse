@@ -18,6 +18,8 @@ export interface SanctuaryBackupPayload {
 
 export interface SupabaseAuthSession {
   accessToken: string;
+  refreshToken?: string;
+  expiresAt?: number;
   userId: string;
   email: string;
 }
@@ -49,10 +51,69 @@ export function getSavedSupabaseSession(): SupabaseAuthSession | null {
   }
 }
 
+function persistSession(session: SupabaseAuthSession) {
+  try {
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  } catch {}
+}
+
 export function supabaseSignOut() {
   try {
     localStorage.removeItem(SESSION_KEY);
   } catch {}
+}
+
+export async function refreshSupabaseSession(
+  session: SupabaseAuthSession
+): Promise<SupabaseAuthSession | null> {
+  const { url, anonKey } = getSupabaseEnv();
+  if (!url || !anonKey || !session.refreshToken) return null;
+  try {
+    const res = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refresh_token: session.refreshToken }),
+    });
+    if (!res.ok) {
+      supabaseSignOut();
+      return null;
+    }
+    const data = (await res.json()) as {
+      access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
+      user?: { id?: string; email?: string };
+    };
+    if (!data.access_token) return null;
+    const next: SupabaseAuthSession = {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token ?? session.refreshToken,
+      expiresAt: Date.now() + Math.max(60, (data.expires_in ?? 3600) - 30) * 1000,
+      userId: data.user?.id ?? session.userId,
+      email: data.user?.email ?? session.email,
+    };
+    persistSession(next);
+    return next;
+  } catch {
+    return null;
+  }
+}
+
+async function ensureFreshSession(
+  session: SupabaseAuthSession
+): Promise<SupabaseAuthSession> {
+  if (
+    session.refreshToken &&
+    session.expiresAt !== undefined &&
+    Date.now() >= session.expiresAt
+  ) {
+    const refreshed = await refreshSupabaseSession(session);
+    if (refreshed) return refreshed;
+  }
+  return session;
 }
 
 export async function supabaseSignUpWithEmail(
@@ -61,7 +122,7 @@ export async function supabaseSignUpWithEmail(
 ): Promise<{ ok: boolean; session?: SupabaseAuthSession; message: string }> {
   const { url, anonKey } = getSupabaseEnv();
   if (!url || !anonKey) {
-    return { ok: false, message: 'Supabase keys are not configured in .env.local.' };
+    return { ok: false, message: 'Cloud sync is unavailable.' };
   }
   try {
     const res = await fetch(`${url}/auth/v1/signup`, {
@@ -74,6 +135,8 @@ export async function supabaseSignUpWithEmail(
     });
     const data = (await res.json()) as {
       access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
       user?: { id?: string; email?: string };
       msg?: string;
       error_description?: string;
@@ -87,10 +150,12 @@ export async function supabaseSignUpWithEmail(
     if (data.access_token && data.user?.id) {
       const session: SupabaseAuthSession = {
         accessToken: data.access_token,
+        refreshToken: data.refresh_token,
+        expiresAt: Date.now() + Math.max(60, (data.expires_in ?? 3600) - 30) * 1000,
         userId: data.user.id,
         email: data.user.email ?? email,
       };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      persistSession(session);
       return { ok: true, session, message: 'Account created and signed in.' };
     }
     return {
@@ -98,7 +163,7 @@ export async function supabaseSignUpWithEmail(
       message: 'Check your email inbox to confirm your account, then sign in.',
     };
   } catch {
-    return { ok: false, message: 'Network error contacting Supabase Auth.' };
+    return { ok: false, message: 'Network error contacting authentication service.' };
   }
 }
 
@@ -108,7 +173,7 @@ export async function supabaseSignInWithEmail(
 ): Promise<{ ok: boolean; session?: SupabaseAuthSession; message: string }> {
   const { url, anonKey } = getSupabaseEnv();
   if (!url || !anonKey) {
-    return { ok: false, message: 'Supabase keys are not configured in .env.local.' };
+    return { ok: false, message: 'Cloud sync is unavailable.' };
   }
   try {
     const res = await fetch(`${url}/auth/v1/token?grant_type=password`, {
@@ -121,6 +186,8 @@ export async function supabaseSignInWithEmail(
     });
     const data = (await res.json()) as {
       access_token?: string;
+      refresh_token?: string;
+      expires_in?: number;
       user?: { id?: string; email?: string };
       error_description?: string;
       msg?: string;
@@ -133,35 +200,38 @@ export async function supabaseSignInWithEmail(
     }
     const session: SupabaseAuthSession = {
       accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      expiresAt: Date.now() + Math.max(60, (data.expires_in ?? 3600) - 30) * 1000,
       userId: data.user.id,
       email: data.user.email ?? email,
     };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    persistSession(session);
     return { ok: true, session, message: 'Signed in cleanly.' };
   } catch {
-    return { ok: false, message: 'Network error contacting Supabase Auth.' };
+    return { ok: false, message: 'Network error contacting authentication service.' };
   }
 }
 
 export async function pushSanctuaryToCloud(
   session: SupabaseAuthSession
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{ ok: boolean; session?: SupabaseAuthSession; message: string }> {
   const { url, anonKey } = getSupabaseEnv();
   if (!url || !anonKey) {
-    return { ok: false, message: 'Supabase keys are not configured.' };
+    return { ok: false, message: 'Cloud sync is unavailable.' };
   }
+  const activeSession = await ensureFreshSession(session);
   const backup = exportSanctuaryBackup();
-  try {
-    const res = await fetch(`${url}/rest/v1/user_sanctuary`, {
+  const attemptPush = (s: SupabaseAuthSession) =>
+    fetch(`${url}/rest/v1/user_sanctuary`, {
       method: 'POST',
       headers: {
         apikey: anonKey,
-        Authorization: `Bearer ${session.accessToken}`,
+        Authorization: `Bearer ${s.accessToken}`,
         'Content-Type': 'application/json',
         Prefer: 'resolution=merge-duplicates',
       },
       body: JSON.stringify({
-        user_id: session.userId,
+        user_id: s.userId,
         gyannverse_storage: backup.gyannverseStorage
           ? JSON.parse(backup.gyannverseStorage)
           : null,
@@ -170,10 +240,29 @@ export async function pushSanctuaryToCloud(
         updated_at: new Date().toISOString(),
       }),
     });
-    if (!res.ok) {
-      return { ok: false, message: 'Cloud upload failed. Ensure schema.sql is applied.' };
+
+  try {
+    let current = activeSession;
+    let res = await attemptPush(current);
+    if (res.status === 401 && current.refreshToken) {
+      const refreshed = await refreshSupabaseSession(current);
+      if (refreshed) {
+        current = refreshed;
+        res = await attemptPush(current);
+      }
     }
-    return { ok: true, message: 'Local Sanctuary progress migrated & synced to cloud.' };
+    if (!res.ok) {
+      return {
+        ok: false,
+        session: current,
+        message: 'Could not sync right now—please sign in again if your session expired.',
+      };
+    }
+    return {
+      ok: true,
+      session: current,
+      message: 'Local Sanctuary progress migrated & synced to cloud.',
+    };
   } catch {
     return { ok: false, message: 'Network error uploading to cloud.' };
   }
@@ -181,23 +270,35 @@ export async function pushSanctuaryToCloud(
 
 export async function pullSanctuaryFromCloud(
   session: SupabaseAuthSession
-): Promise<{ ok: boolean; message: string }> {
+): Promise<{ ok: boolean; session?: SupabaseAuthSession; hasData?: boolean; message: string }> {
   const { url, anonKey } = getSupabaseEnv();
   if (!url || !anonKey) {
-    return { ok: false, message: 'Supabase keys are not configured.' };
+    return { ok: false, message: 'Cloud sync is unavailable.' };
   }
-  try {
-    const res = await fetch(
-      `${url}/rest/v1/user_sanctuary?user_id=eq.${encodeURIComponent(session.userId)}&select=*`,
+  const activeSession = await ensureFreshSession(session);
+  const attemptPull = (s: SupabaseAuthSession) =>
+    fetch(
+      `${url}/rest/v1/user_sanctuary?user_id=eq.${encodeURIComponent(s.userId)}&select=*`,
       {
         headers: {
           apikey: anonKey,
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${s.accessToken}`,
         },
       }
     );
+
+  try {
+    let current = activeSession;
+    let res = await attemptPull(current);
+    if (res.status === 401 && current.refreshToken) {
+      const refreshed = await refreshSupabaseSession(current);
+      if (refreshed) {
+        current = refreshed;
+        res = await attemptPull(current);
+      }
+    }
     if (!res.ok) {
-      return { ok: false, message: 'Could not read cloud sanctuary.' };
+      return { ok: false, session: current, message: 'Could not read cloud sanctuary.' };
     }
     const rows = (await res.json()) as {
       gyannverse_storage?: unknown;
@@ -206,7 +307,12 @@ export async function pullSanctuaryFromCloud(
     }[];
     const row = rows[0];
     if (!row) {
-      return { ok: false, message: 'No cloud save found yet—push local progress first.' };
+      return {
+        ok: true,
+        hasData: false,
+        session: current,
+        message: 'No cloud save found yet—push local progress first.',
+      };
     }
     if (row.gyannverse_storage) {
       localStorage.setItem('gyannverse-storage', JSON.stringify(row.gyannverse_storage));
@@ -217,10 +323,54 @@ export async function pullSanctuaryFromCloud(
     if (typeof row.spark_note === 'string') {
       localStorage.setItem('yukti-spark', row.spark_note);
     }
-    return { ok: true, message: 'Cloud progress restored to this device.' };
+    return {
+      ok: true,
+      hasData: true,
+      session: current,
+      message: 'Cloud progress restored to this device.',
+    };
   } catch {
     return { ok: false, message: 'Network error downloading from cloud.' };
   }
+}
+
+export async function supabaseSignInAndSync(
+  email: string,
+  password: string,
+  hasLocalProgress: boolean
+): Promise<{
+  ok: boolean;
+  session?: SupabaseAuthSession;
+  rehydrate?: boolean;
+  message: string;
+}> {
+  const auth = await supabaseSignInWithEmail(email, password);
+  if (!auth.ok || !auth.session) {
+    return { ok: false, message: auth.message };
+  }
+  const activeSession = auth.session;
+
+  if (!hasLocalProgress) {
+    const pulled = await pullSanctuaryFromCloud(activeSession);
+    if (pulled.ok && pulled.hasData) {
+      return {
+        ok: true,
+        session: pulled.session ?? activeSession,
+        rehydrate: true,
+        message: 'Signed in & restored your cloud sanctuary.',
+      };
+    }
+  }
+
+  const pushed = await pushSanctuaryToCloud(activeSession);
+  return {
+    ok: true,
+    session: pushed.session ?? activeSession,
+    rehydrate: false,
+    message: pushed.ok
+      ? 'Signed in & synced local progress to cloud.'
+      : `Signed in cleanly (${pushed.message})`,
+  };
 }
 
 export function exportSanctuaryBackup(): SanctuaryBackupPayload {

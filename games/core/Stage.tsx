@@ -3,12 +3,24 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
-import RewardPopup from '@/components/rewards/RewardPopup';
 import { playCrystalChime, playTone } from '@/lib/audio/soundEffects';
 import { getIslandBySlug } from '@/lib/data/islands';
 import { useAppStore } from '@/store/useAppStore';
-import type { GameId } from '@/types';
+import type { ExtraGameId, GameId, IslandSlug } from '@/types';
 import s from './stage.module.css';
+
+const EXTRA_GAME_BY_TITLE: Record<string, { id: ExtraGameId; island: IslandSlug }> = {
+  'Vrindavan Echoes': { id: 'vrindavan-echoes', island: 'prithvi' },
+  'Kurukshetra Path': { id: 'kurukshetra-path', island: 'prithvi' },
+  'Chariot’s Dilemma': { id: 'chariots-dilemma', island: 'agni' },
+  'The Archer’s Choice': { id: 'archers-choice', island: 'agni' },
+  'Yamuna Ripples': { id: 'yamuna-ripples', island: 'jal' },
+  'Krishna’s Reframe': { id: 'krishnas-reframe', island: 'jal' },
+  'The Chariot’s Reins': { id: 'chariots-reins', island: 'vayu' },
+  'Flute’s Stillness': { id: 'flutes-stillness', island: 'vayu' },
+  'Sudarshana Mandala': { id: 'sudarshana-mandala', island: 'akash' },
+  'Cosmic Zoom-Out': { id: 'cosmic-zoom-out', island: 'akash' },
+};
 
 export type RoundProps = {
   turn: number;
@@ -73,7 +85,7 @@ export default function Stage({
   gameId: GameId;
   render: (p: RoundProps) => ReactNode;
 }) {
-  const record = useAppStore((st) => st.recordGameCompletion);
+  const recordPractice = useAppStore((st) => st.recordPracticeCompletion);
   const soundEnabled = useAppStore((st) => st.settings.soundEnabled);
   const untimedMode = useAppStore((st) => st.settings.untimedMode);
   const updateSettings = useAppStore((st) => st.updateSettings);
@@ -85,14 +97,17 @@ export default function Stage({
   const [score, setScore] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [streak, setStreak] = useState({ good: 0, bad: 0 });
-  const [awardedCrystal, setAwardedCrystal] = useState<boolean | null>(null);
   const started = useRef(0);
   useEffect(() => {
     started.current = Date.now();
   }, []);
 
   const theme = THEMES[gameId] ?? THEMES['memory-garden']!;
-  const island = getIslandBySlug(GAME_TO_ISLAND[gameId] ?? 'prithvi');
+  const extraMeta = EXTRA_GAME_BY_TITLE[title] ?? {
+    id: 'vrindavan-echoes' as ExtraGameId,
+    island: (GAME_TO_ISLAND[gameId] ?? 'prithvi') as IslandSlug,
+  };
+  const island = getIslandBySlug(extraMeta.island);
 
   const answer = (ok: boolean, text?: string) => {
     if (note !== null) return;
@@ -121,17 +136,18 @@ export default function Stage({
       setStreak({ good: 0, bad: 0 });
     }
     if (round + 1 === ROUNDS) {
-      const { awardedCrystal: unlocked } = record(
-        gameId,
+      recordPractice(
+        extraMeta.id,
+        extraMeta.island,
+        title,
         {
           score,
           accuracy: Math.round((score / ROUNDS) * 100),
-          durationSeconds: Math.round((Date.now() - started.current) / 1000),
+          durationSeconds: Math.max(1, Math.round((Date.now() - started.current) / 1000)),
         },
         (['easy', 'medium', 'hard'] as const)[level - 1]
       );
       playCrystalChime(soundEnabled);
-      setAwardedCrystal(unlocked);
     }
     setRound(round + 1);
     setNote(null);
@@ -139,15 +155,6 @@ export default function Stage({
 
   return (
     <section className={`${s.world} ${s[theme.name]}`}>
-      {awardedCrystal !== null ? (
-        <RewardPopup
-          awarded={awardedCrystal}
-          gameTitle={title}
-          colorHex={island?.accentHex}
-          onClose={() => setAwardedCrystal(null)}
-        />
-      ) : null}
-
       {Array.from({ length: 18 }, (_, n) => (
         <i
           key={n}
@@ -166,6 +173,9 @@ export default function Stage({
       <div className="relative z-10 mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h2>{title}</h2>
+          <span className="rounded-full border border-white/15 bg-[#090B1A]/75 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
+            Bonus Practice · {island?.name ?? 'Realm'}
+          </span>
           {hydrated && untimedMode ? (
             <span className="rounded-full border border-[#D8B978]/45 bg-[#090B1A]/75 px-2.5 py-0.5 text-[11px] font-medium text-[#EFE4C8]">
               Untimed Calm Pace
@@ -213,8 +223,9 @@ export default function Stage({
         <div className={s.done}>
           <span aria-hidden>🪷</span>
           <p>
-            You completed {score} of {ROUNDS} rounds. This reflects your practice
-            today.
+            You completed {score} of {ROUNDS} rounds ({Math.round((score / ROUNDS) * 100)}%).
+            This bonus practice session is saved to your Dashboard; main element crystals
+            are unlocked in each island&apos;s primary challenge.
           </p>
           <button
             className={s.next}
@@ -222,7 +233,6 @@ export default function Stage({
               setSeed((n) => n + ROUNDS);
               setRound(0);
               setScore(0);
-              setAwardedCrystal(null);
               started.current = Date.now();
             }}
           >

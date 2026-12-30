@@ -31,12 +31,16 @@ import {
   isSupabaseConfigured,
   pullSanctuaryFromCloud,
   pushSanctuaryToCloud,
-  supabaseSignInWithEmail,
+  supabaseSignInAndSync,
   supabaseSignOut,
   supabaseSignUpWithEmail,
   type SupabaseAuthSession,
 } from '@/lib/supabase/syncAdapter';
-import { getKalpavrikshaStage, useAppStore } from '@/store/useAppStore';
+import {
+  getKalpavrikshaStage,
+  getLocalDateKey,
+  useAppStore,
+} from '@/store/useAppStore';
 import type { Difficulty, IslandSlug, UserSettings } from '@/types';
 
 const TOGGLES = [
@@ -489,7 +493,7 @@ export default function ProfilePage() {
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = `yukti-sanctuary-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                  a.download = `yukti-sanctuary-backup-${getLocalDateKey()}.json`;
                   a.click();
                   URL.revokeObjectURL(url);
                   setStatus('Sanctuary backup downloaded.');
@@ -542,7 +546,7 @@ export default function ProfilePage() {
                   const url = URL.createObjectURL(blob);
                   const a = document.createElement('a');
                   a.href = url;
-                  a.download = `yukti-weekly-reflection-${new Date().toISOString().slice(0, 10)}.md`;
+                  a.download = `yukti-weekly-reflection-${getLocalDateKey()}.md`;
                   a.click();
                   URL.revokeObjectURL(url);
                   setStatus('Weekly reflection summary downloaded.');
@@ -596,18 +600,18 @@ export default function ProfilePage() {
               <p aria-live="polite" className="sr-only" />
             )}
 
-            {/* Supabase Multi-Device Cloud Sync & Guest Migration */}
-            <div className="mt-4 rounded-2xl border border-white/10 bg-[#07091A]/70 p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-widest text-[#D8B978]">
-                  Multi-Device Cloud Sync (Supabase)
-                </p>
-                <span className="text-[11px] text-slate-400">
-                  {cloudSession ? `Signed in as ${cloudSession.email}` : 'Guest Session'}
-                </span>
-              </div>
-              {isSupabaseConfigured() ? (
-                cloudSession ? (
+            {/* Supabase Multi-Device Cloud Sync (shown only when configured) */}
+            {isSupabaseConfigured() ? (
+              <div className="mt-4 rounded-2xl border border-white/10 bg-[#07091A]/70 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-[#D8B978]">
+                    Multi-Device Cloud Sync
+                  </p>
+                  <span className="text-[11px] text-slate-400">
+                    {cloudSession ? `Signed in as ${cloudSession.email}` : 'Guest Session'}
+                  </span>
+                </div>
+                {cloudSession ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
@@ -615,12 +619,13 @@ export default function ProfilePage() {
                       onClick={async () => {
                         setCloudBusy(true);
                         const res = await pushSanctuaryToCloud(cloudSession);
+                        if (res.session) setCloudSession(res.session);
                         setCloudStatus(res.message);
                         setCloudBusy(false);
                       }}
                       className="inline-flex min-h-9 items-center rounded-full bg-[#D8B978] px-4 py-1.5 text-xs font-bold text-[#090B1A] hover:bg-[#EFE4C8] disabled:opacity-50"
                     >
-                      Migrate / Push Progress
+                      Push Local Progress
                     </button>
                     <button
                       type="button"
@@ -628,7 +633,10 @@ export default function ProfilePage() {
                       onClick={async () => {
                         setCloudBusy(true);
                         const res = await pullSanctuaryFromCloud(cloudSession);
-                        if (res.ok) void useAppStore.persist.rehydrate();
+                        if (res.session) setCloudSession(res.session);
+                        if (res.ok && res.hasData) {
+                          void useAppStore.persist.rehydrate();
+                        }
                         setCloudStatus(res.message);
                         setCloudBusy(false);
                       }}
@@ -674,8 +682,17 @@ export default function ProfilePage() {
                         disabled={cloudBusy || !cloudEmail || cloudPassword.length < 6}
                         onClick={async () => {
                           setCloudBusy(true);
-                          const res = await supabaseSignInWithEmail(cloudEmail, cloudPassword);
+                          const hasLocal =
+                            crystals > 0 || sessions.length > 0 || mindfulnessCount > 0;
+                          const res = await supabaseSignInAndSync(
+                            cloudEmail,
+                            cloudPassword,
+                            hasLocal
+                          );
                           if (res.session) setCloudSession(res.session);
+                          if (res.rehydrate) {
+                            void useAppStore.persist.rehydrate();
+                          }
                           setCloudStatus(res.message);
                           setCloudBusy(false);
                         }}
@@ -699,23 +716,14 @@ export default function ProfilePage() {
                       </button>
                     </div>
                   </div>
-                )
-              ) : (
-                <p className="text-xs leading-relaxed text-slate-400">
-                  Add <code className="text-slate-200">NEXT_PUBLIC_SUPABASE_URL</code> and{' '}
-                  <code className="text-slate-200">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> in{' '}
-                  <code className="text-slate-200">.env.local</code> (and apply{' '}
-                  <code className="text-slate-200">supabase/schema.sql</code>) to unlock
-                  cross-device auth and guest migration. Until then, use JSON Backup or
-                  Weekly Reflection export above.
-                </p>
-              )}
-              {cloudStatus ? (
-                <p aria-live="polite" className="text-xs text-teal-200">
-                  {cloudStatus}
-                </p>
-              ) : null}
-            </div>
+                )}
+                {cloudStatus ? (
+                  <p aria-live="polite" className="text-xs text-teal-200">
+                    {cloudStatus}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </section>
       </div>

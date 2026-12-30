@@ -12,6 +12,8 @@ import { RouteFlowProvider, useRouteFlow } from './RouteFlowProvider';
 const NAV_LINKS = [
   { href: '/world', label: 'World Map' },
   { href: '/shanti', label: 'Shanti Sthal' },
+  { href: '/codex', label: 'Codex' },
+  { href: '/focus-guide', label: 'Focus Guide' },
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/profile', label: 'Profile' },
 ] as const;
@@ -111,8 +113,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
               ) : null}
             </div>
 
-            <nav aria-label="Primary" className="flex items-center justify-center gap-1.5 sm:justify-end sm:gap-3">
-              <ul className="flex w-full items-center justify-between gap-0.5 rounded-full border border-[#9386B8]/25 bg-[#090B1A]/70 px-1 py-1 backdrop-blur-md sm:w-auto sm:justify-start sm:gap-1.5 sm:px-1.5">
+            <nav
+              aria-label="Primary"
+              className="flex min-w-0 max-w-full items-center justify-center gap-1.5 sm:justify-end sm:gap-2.5"
+            >
+              <ul className="flex w-full max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-[#9386B8]/25 bg-[#090B1A]/70 px-1 py-1 backdrop-blur-md sm:w-auto sm:justify-start sm:gap-1 sm:px-1.5">
                 {NAV_LINKS.map((item) => {
                   const active =
                     pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -122,7 +127,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                         href={item.href}
                         onClick={(e) => handleFlowLinkClick(e, item.href)}
                         aria-current={active ? 'page' : undefined}
-                        className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors sm:min-h-9 sm:px-3.5 sm:text-sm ${
+                        className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors sm:min-h-9 sm:px-3 sm:text-[13px] ${
                           active
                             ? 'border border-[#D8B978]/60 bg-[#D8B978]/15 text-[#EFE4C8]'
                             : 'text-slate-200 hover:bg-white/10 hover:text-white'

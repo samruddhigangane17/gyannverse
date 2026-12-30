@@ -27,7 +27,7 @@ import { FlowLink } from '@/components/layout/FlowLink';
 import { Kalpavriksha } from '@/components/rewards/Kalpavriksha';
 import Crystal from '@/components/rewards/Crystal';
 import { getDailyElementQuest, isDailyQuestCompleted } from '@/lib/data/dailyQuest';
-import { GAMES, ISLANDS } from '@/lib/data/islands';
+import { GAMES, ISLANDS, getGameById } from '@/lib/data/islands';
 import { useAppStore } from '@/store/useAppStore';
 import type { AchievementId, SessionRecord } from '@/types';
 
@@ -521,7 +521,11 @@ export default function DashboardPage() {
           ) : (
             <ul className="space-y-2.5">
               {sessions.slice(0, 6).map((session) => {
-                const game = GAMES[session.gameId];
+                const game = getGameById(session.gameId);
+                const gameTitle = game?.title ?? session.title ?? session.gameId;
+                const replayHref = game
+                  ? `/play/${session.gameId}?difficulty=${session.difficulty}`
+                  : `/island/${session.islandSlug}/${session.gameId}`;
                 const island = ISLANDS.find((i) => i.slug === session.islandSlug);
                 return (
                   <li
@@ -529,9 +533,7 @@ export default function DashboardPage() {
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#090B1A]/60 px-4 py-3 text-sm"
                   >
                     <div>
-                      <p className="font-semibold text-white">
-                        {game?.title ?? session.gameId}
-                      </p>
+                      <p className="font-semibold text-white">{gameTitle}</p>
                       <p className="text-xs capitalize text-slate-400">
                         {session.islandSlug} · {session.difficulty} · {session.durationSeconds}s ·{' '}
                         <span className="normal-case text-slate-300">
@@ -546,8 +548,8 @@ export default function DashboardPage() {
                           : `Score ${session.score}`}
                       </span>
                       <FlowLink
-                        href={`/play/${session.gameId}?difficulty=${session.difficulty}`}
-                        flowLabel={`Replaying ${game?.title ?? 'Challenge'}`}
+                        href={replayHref}
+                        flowLabel={`Replaying ${gameTitle}`}
                         accentHex={island?.accentHex}
                         className="inline-flex min-h-7 items-center gap-1 rounded-full border border-[#D8B978]/40 bg-[#D8B978]/12 px-2.5 py-0.5 text-[11px] font-semibold text-[#EFE4C8] transition hover:bg-[#D8B978]/25"
                       >

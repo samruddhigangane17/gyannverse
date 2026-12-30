@@ -54,13 +54,17 @@ test('Dashboard avoids nested <main> and broken /shanti-sthal link', () => {
   assert.equal(dashSource.includes('/shanti-sthal'), false);
 });
 
-test('Krishna guide, EmotionCheckIn, and Profile follow safety and opt-out rules', () => {
+test('Krishna mentor drawer, CheckIn, Shanti, and Profile follow safety and opt-out rules', () => {
   const krishnaSource = readFileSync(
-    path.join(process.cwd(), 'components/krishna/KrishnaGuide.tsx'),
+    path.join(process.cwd(), 'components/krishna/KrishnaMentorDrawer.tsx'),
     'utf8'
   );
   const checkInSource = readFileSync(
-    path.join(process.cwd(), 'components/krishna/EmotionCheckIn.tsx'),
+    path.join(process.cwd(), 'app/check-in/page.tsx'),
+    'utf8'
+  );
+  const shantiSource = readFileSync(
+    path.join(process.cwd(), 'components/shanti/ShantiSanctuary.tsx'),
     'utf8'
   );
   const profileSource = readFileSync(
@@ -69,10 +73,10 @@ test('Krishna guide, EmotionCheckIn, and Profile follow safety and opt-out rules
   );
 
   assert.match(checkInSource, /Skip/);
-  assert.match(checkInSource, /not saved/i);
+  assert.match(checkInSource, /not a clinical or IQ score/i);
   assert.match(profileSource, /resetDemoData/);
 
-  for (const source of [krishnaSource, checkInSource, profileSource]) {
+  for (const source of [krishnaSource, checkInSource, shantiSource, profileSource]) {
     const lower = source.toLowerCase();
     for (const term of BANNED_CLINICAL_TERMS) {
       assert.equal(lower.includes(term), false, `Unexpected clinical term "${term}"`);

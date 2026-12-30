@@ -6,6 +6,7 @@ import type {
   Achievement,
   AchievementId,
   Difficulty,
+  ExtraGameId,
   GameId,
   GameResult,
   IslandSlug,
@@ -13,6 +14,9 @@ import type {
   UserSettings,
 } from '@/types';
 import { GAMES } from '@/lib/data/islands';
+
+export const CRYSTAL_PASS_ACCURACY = 55;
+export const MIN_MINDFULNESS_SECONDS = 30;
 
 const DEFAULT_SETTINGS: UserSettings = {
   soundEnabled: false, // Accessibility rule: sound off by default
@@ -75,14 +79,50 @@ export interface AppState {
     gameId: GameId,
     result: GameResult,
     difficulty?: Difficulty
-  ) => { awardedCrystal: boolean };
-  recordShantiSession: (durationSeconds?: number) => void;
+  ) => { awardedCrystal: boolean; passed: boolean };
+  recordPracticeCompletion: (
+    extraGameId: ExtraGameId,
+    islandSlug: IslandSlug,
+    title: string,
+    result: GameResult,
+    difficulty?: Difficulty
+  ) => void;
+  recordShantiSession: (durationSeconds?: number) => { logged: boolean };
   updateSettings: (patch: Partial<UserSettings>) => void;
   resetDemoData: () => void;
 }
 
-function getTodayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+export function getLocalDateKey(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function computeNextStreak(
+  lastActiveDate: string | null,
+  currentStreak: number,
+  longestStreak: number,
+  todayKey: string
+): { nextStreak: number; nextLongest: number } {
+  let nextStreak = currentStreak;
+  if (lastActiveDate !== todayKey) {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayKey = getLocalDateKey(yesterday);
+    nextStreak = lastActiveDate === yesterdayKey ? currentStreak + 1 : 1;
+  }
+  return {
+    nextStreak,
+    nextLongest: Math.max(longestStreak, nextStreak),
+  };
+}
+
+function hasPassedCrystalThreshold(result: GameResult): boolean {
+  if (result.accuracy !== undefined) {
+    return result.accuracy >= CRYSTAL_PASS_ACCURACY;
+  }
+  return (result.score ?? 0) > 0;
 }
 
 function unlockAchievement(
@@ -138,30 +178,28 @@ export const useAppStore = create<AppState>()(
         const gameMeta = GAMES[gameId];
         const islandSlug = gameMeta.islandSlug;
         const nowIso = new Date().toISOString();
-        const today = getTodayIsoDate();
+        const today = getLocalDateKey();
         const chosenDifficulty = difficulty ?? state.settings.difficulty;
 
         const alreadyAwarded = Boolean(state.crystalsAwardedByGame[gameId]);
-        const awardedCrystal = !alreadyAwarded;
+        const passed = hasPassedCrystalThreshold(result);
+        const awardedCrystal = !alreadyAwarded && passed;
 
         const nextExplored = state.exploredIslands.includes(islandSlug)
           ? state.exploredIslands
           : [...state.exploredIslands, islandSlug];
 
-        let nextStreak = state.streakDays;
+        const { nextStreak, nextLongest } = computeNextStreak(
+          state.lastActiveDate,
+          state.streakDays,
+          state.longestStreak,
+          today
+        );
 
-        if (state.lastActiveDate !== today) {
-          const yesterday = new Date();
-          yesterday.setUTCDate(yesterday.getUTCDate() - 1);
-          const yesterdayString = yesterday.toISOString().slice(0, 10);
-
-          nextStreak =
-            state.lastActiveDate === yesterdayString
-              ? state.streakDays + 1
-              : 1;
-        }
-
-        const nextLongest = Math.max(state.longestStreak, nextStreak);
+        const nextCrystalsAwarded: Partial<Record<GameId, boolean>> =
+          alreadyAwarded || awardedCrystal
+            ? { ...state.crystalsAwardedByGame, [gameId]: true }
+            : state.crystalsAwardedByGame;
 
         const session: SessionRecord = {
           id: `${gameId}-${Date.now()}`,
@@ -175,13 +213,15 @@ export const useAppStore = create<AppState>()(
         };
 
         const nextSessions = [session, ...state.sessions];
+        const earnedCrystalsCount =
+          Object.values(nextCrystalsAwarded).filter(Boolean).length;
 
         let nextAchievements = unlockAchievement(
           state.achievements,
           'first-game',
           nowIso
         );
-        if (nextExplored.length >= 5) {
+        if (earnedCrystalsCount >= 5) {
           nextAchievements = unlockAchievement(
             nextAchievements,
             'all-islands-explored',
@@ -216,18 +256,84 @@ export const useAppStore = create<AppState>()(
           longestStreak: nextLongest,
           lastActiveDate: today,
           exploredIslands: nextExplored,
-          crystalsAwardedByGame: {
-            ...state.crystalsAwardedByGame,
-            [gameId]: true,
-          },
+          crystalsAwardedByGame: nextCrystalsAwarded,
           sessions: nextSessions,
           achievements: nextAchievements,
         });
 
-        return { awardedCrystal };
+        return { awardedCrystal, passed };
+      },
+
+      recordPracticeCompletion: (
+        extraGameId,
+        islandSlug,
+        title,
+        result,
+        difficulty
+      ) => {
+        const state = get();
+        const nowIso = new Date().toISOString();
+        const today = getLocalDateKey();
+        const chosenDifficulty = difficulty ?? state.settings.difficulty;
+
+        const nextExplored = state.exploredIslands.includes(islandSlug)
+          ? state.exploredIslands
+          : [...state.exploredIslands, islandSlug];
+
+        const { nextStreak, nextLongest } = computeNextStreak(
+          state.lastActiveDate,
+          state.streakDays,
+          state.longestStreak,
+          today
+        );
+
+        const session: SessionRecord = {
+          id: `${extraGameId}-${Date.now()}`,
+          gameId: extraGameId,
+          islandSlug,
+          title,
+          difficulty: chosenDifficulty,
+          score: result.score ?? 0,
+          accuracy: result.accuracy,
+          durationSeconds: result.durationSeconds,
+          completedAt: nowIso,
+        };
+
+        const nextSessions = [session, ...state.sessions];
+        let nextAchievements = unlockAchievement(
+          state.achievements,
+          'first-game',
+          nowIso
+        );
+        if (nextStreak >= 3) {
+          nextAchievements = unlockAchievement(
+            nextAchievements,
+            'streak-3',
+            nowIso
+          );
+        }
+        if (nextSessions.length + state.mindfulnessCount >= 5) {
+          nextAchievements = unlockAchievement(
+            nextAchievements,
+            'steady-practitioner',
+            nowIso
+          );
+        }
+
+        set({
+          streakDays: nextStreak,
+          longestStreak: nextLongest,
+          lastActiveDate: today,
+          exploredIslands: nextExplored,
+          sessions: nextSessions,
+          achievements: nextAchievements,
+        });
       },
 
       recordShantiSession: (durationSeconds = 60) => {
+        if (durationSeconds < MIN_MINDFULNESS_SECONDS) {
+          return { logged: false };
+        }
         const nowIso = new Date().toISOString();
         set((state) => {
           const nextCount = state.mindfulnessCount + 1;
@@ -249,6 +355,7 @@ export const useAppStore = create<AppState>()(
             achievements: nextAchievements,
           };
         });
+        return { logged: true };
       },
 
       updateSettings: (patch) =>

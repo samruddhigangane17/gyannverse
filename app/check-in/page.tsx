@@ -1,13 +1,19 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
 import { saveCheckIn } from '@/components/baseline/storage';
 
 const LENGTHS = [4, 5, 6];
 const btn = 'inline-flex min-h-11 items-center rounded-full border border-white/20 px-5 text-sm text-slate-200 hover:bg-white/10';
 const digits = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
 
-export default function CheckInPage() {
+function CheckInInner() {
+  const searchParams = useSearchParams();
+  const rawReturnTo = searchParams.get('returnTo');
+  const returnTo =
+    rawReturnTo && rawReturnTo.startsWith('/') ? rawReturnTo : null;
+
   const [round, setRound] = useState(-1);
   const [seq, setSeq] = useState('');
   const [shown, setShown] = useState(0);
@@ -74,10 +80,30 @@ export default function CheckInPage() {
         </div>
       )}
       <p aria-live="polite" className="text-slate-200">{status}</p>
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
+        {returnTo ? (
+          <Link href={returnTo} className={btn}>
+            {finished ? 'Continue to Game →' : 'Skip & Go to Game'}
+          </Link>
+        ) : (
+          <Link href="/world" className={btn}>{finished ? 'World Map' : 'Skip for now'}</Link>
+        )}
         <Link href="/dashboard" className={btn}>Dashboard</Link>
-        <Link href="/world" className={btn}>{finished ? 'World Map' : 'Skip for now'}</Link>
       </div>
     </section>
+  );
+}
+
+export default function CheckInPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="yukti-glass mx-auto max-w-xl rounded-3xl p-6 text-sm text-slate-300">
+          Preparing check-in…
+        </div>
+      }
+    >
+      <CheckInInner />
+    </Suspense>
   );
 }
