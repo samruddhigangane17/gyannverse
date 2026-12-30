@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Brain, Sparkles } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
 import { KrishnaMentorDrawer } from '@/components/krishna/KrishnaMentorDrawer';
 import { FlowLink } from '@/components/layout/FlowLink';
@@ -130,6 +130,15 @@ export function IslandLaunchPanel({
         >
           Ask Krishna
         </button>
+        <FlowLink
+          href="/focus-guide"
+          flowLabel="Opening Focus Guide"
+          accentHex="#2DD4BF"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-teal-400/30 bg-teal-950/30 px-4 py-2.5 text-xs font-semibold text-teal-100 transition hover:border-teal-300/60"
+        >
+          <Brain className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
+          Focus Guide
+        </FlowLink>
         <FlowLink
           href="/world"
           flowLabel="Entering Panchabhoomi"

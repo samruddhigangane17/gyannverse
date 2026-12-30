@@ -5,6 +5,7 @@ import { useState } from 'react';
 import {
   Award,
   BookOpen,
+  Brain,
   Clock,
   Compass,
   Flame,
@@ -191,6 +192,15 @@ export default function DashboardPage() {
           >
             <BookOpen className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
             Lore Codex
+          </FlowLink>
+          <FlowLink
+            href="/focus-guide"
+            flowLabel="Opening Focus Guide"
+            accentHex="#2DD4BF"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-teal-400/35 bg-[#0A0D24]/75 px-4 py-2 text-xs font-semibold text-teal-100 backdrop-blur-md transition hover:border-teal-300 hover:bg-[#191638]"
+          >
+            <Brain className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
+            Focus Guide
           </FlowLink>
           <FlowLink
             href="/shanti"

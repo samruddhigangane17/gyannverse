@@ -2,11 +2,13 @@
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   BookOpen,
+  Brain,
   CloudRain,
   Eye,
   Flame,
@@ -82,9 +84,15 @@ const ACTIVITIES: { id: ShantiActivityId; label: string; summary: string }[] = [
   },
   {
     id: 'one-minute-pause',
-    label: 'One-Minute Pause',
+    label: 'Calm Pause (1–5m)',
     summary:
-      'Sixty quiet seconds to step back. Stop or complete whenever you wish.',
+      'Step back for 1, 2, or 5 quiet minutes—anchoring gently to your breath.',
+  },
+  {
+    id: 'meta-awareness',
+    label: 'Meta-Awareness Drill',
+    summary:
+      '30-minute deep study or reading block with a gentle check-in chime every 5 minutes: "Was my mind wandering?"',
   },
 ];
 
@@ -152,6 +160,8 @@ function DockIcon({ id }: { id: ShantiActivityId }) {
       return <BookOpen className="h-4 w-4 text-pink-200" aria-hidden="true" />;
     case 'one-minute-pause':
       return <Timer className="h-4 w-4 text-purple-300" aria-hidden="true" />;
+    case 'meta-awareness':
+      return <Brain className="h-4 w-4 text-[#D8B978]" aria-hidden="true" />;
   }
 }
 
@@ -167,10 +177,28 @@ function ActivityTabIcon({ id }: { id: ShantiActivityId }) {
       return <Eye className="h-3.5 w-3.5" aria-hidden="true" />;
     case 'one-minute-pause':
       return <Timer className="h-3.5 w-3.5" aria-hidden="true" />;
+    case 'meta-awareness':
+      return <Brain className="h-3.5 w-3.5" aria-hidden="true" />;
   }
 }
 
+function formatClock(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
 export function ShantiSanctuary() {
+  const searchParams = useSearchParams();
+  const reqActivity = searchParams.get('activity') as ShantiActivityId | null;
+  const hasValidActivity = Boolean(
+    reqActivity && ACTIVITIES.some((item) => item.id === reqActivity)
+  );
+  const reqMins = Number(searchParams.get('mins'));
+  const initialPauseSecs =
+    reqMins === 1 || reqMins === 2 || reqMins === 5 ? reqMins * 60 : 60;
+
   const hydrated = useHydrated();
   const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
   const untimedMode = useAppStore((s) => s.settings.untimedMode);
@@ -179,9 +207,13 @@ export function ShantiSanctuary() {
   const reducedMotion = hydrated ? storedReducedMotion : false;
   const isUntimed = hydrated && untimedMode;
 
-  const [view, setView] = useState<'krishna' | 'pond'>('krishna');
+  const [view, setView] = useState<'krishna' | 'pond'>(() =>
+    hasValidActivity ? 'pond' : 'krishna'
+  );
   const [selectedMood, setSelectedMood] = useState<ShantiMoodId | null>(null);
-  const [activity, setActivity] = useState<ShantiActivityId>('breathe-lotus');
+  const [activity, setActivity] = useState<ShantiActivityId>(() =>
+    hasValidActivity && reqActivity ? reqActivity : 'breathe-lotus'
+  );
   const [breathRunning, setBreathRunning] = useState(true);
   const [breathPhase, setBreathPhase] = useState<'inhale' | 'hold' | 'exhale'>('inhale');
   const [rippleKey, setRippleKey] = useState(1);
@@ -197,9 +229,19 @@ export function ShantiSanctuary() {
   const [mentorOpen, setMentorOpen] = useState(false);
   const [observationIdx, setObservationIdx] = useState(0);
   const [reflectionNote, setReflectionNote] = useState('');
-  const [pauseSecondsLeft, setPauseSecondsLeft] = useState(60);
+  const [pausePresetSeconds, setPausePresetSeconds] = useState(
+    () => initialPauseSecs
+  );
+  const [pauseSecondsLeft, setPauseSecondsLeft] = useState(
+    () => initialPauseSecs
+  );
   const [openPauseSeconds, setOpenPauseSeconds] = useState(0);
   const [pauseRunning, setPauseRunning] = useState(false);
+  const [metaRunning, setMetaRunning] = useState(false);
+  const [metaElapsedSeconds, setMetaElapsedSeconds] = useState(0);
+  const [metaPromptOpen, setMetaPromptOpen] = useState(false);
+  const [metaCheckIns, setMetaCheckIns] = useState(0);
+  const [metaRedirects, setMetaRedirects] = useState(0);
   const [statusMessage, setStatusMessage] = useState('');
 
   const mixerRef = useRef<LayeredShantiMixer | null>(null);
@@ -248,15 +290,42 @@ export function ShantiSanctuary() {
       setPauseSecondsLeft((prev) => {
         if (prev <= 1) {
           setPauseRunning(false);
-          recordShantiSession(60);
-          setStatusMessage('One-Minute Pause completed. Mindful Pause progress saved.');
-          return 60;
+          recordShantiSession(pausePresetSeconds);
+          playCrystalChime(soundEnabled);
+          setStatusMessage('Calm pause completed and saved to your journey.');
+          return pausePresetSeconds;
         }
         return prev - 1;
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [pauseRunning, isUntimed, recordShantiSession]);
+  }, [pauseRunning, isUntimed, pausePresetSeconds, soundEnabled, recordShantiSession]);
+
+  useEffect(() => {
+    if (!metaRunning) return;
+    const id = window.setInterval(() => {
+      setMetaElapsedSeconds((prev) => {
+        const next = prev + 1;
+        if (next % 300 === 0) {
+          playCrystalChime(true);
+          setMetaPromptOpen(true);
+          setStatusMessage(
+            '5-minute check-in chime: Notice where your attention is resting.'
+          );
+        }
+        if (!isUntimed && next >= 1800) {
+          setMetaRunning(false);
+          recordShantiSession(1800);
+          playCrystalChime(true);
+          setStatusMessage(
+            '30-minute Meta-Awareness block completed and saved to your journey.'
+          );
+        }
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [metaRunning, isUntimed, recordShantiSession]);
 
   useEffect(() => {
     return () => {
@@ -302,9 +371,11 @@ export function ShantiSanctuary() {
   function handleStopEverything() {
     setBreathRunning(false);
     setPauseRunning(false);
+    setMetaRunning(false);
+    setMetaPromptOpen(false);
     setVoiceCuesOn(false);
     setRippleAudioOn(false);
-    setPauseSecondsLeft(60);
+    setPauseSecondsLeft(pausePresetSeconds);
     setOpenPauseSeconds(0);
     mixerRef.current?.stopAll();
     stopSpeechCues();
@@ -315,9 +386,9 @@ export function ShantiSanctuary() {
   function handleCompletePauseEarly() {
     const elapsed = isUntimed
       ? Math.max(5, openPauseSeconds)
-      : Math.max(5, 60 - pauseSecondsLeft);
+      : Math.max(5, pausePresetSeconds - pauseSecondsLeft);
     setPauseRunning(false);
-    setPauseSecondsLeft(60);
+    setPauseSecondsLeft(pausePresetSeconds);
     setOpenPauseSeconds(0);
     recordShantiSession(elapsed);
     setStatusMessage('Mindful moment saved. Return whenever you like.');
@@ -1031,14 +1102,40 @@ export function ShantiSanctuary() {
                           <div className="flex items-center gap-3">
                             <Timer className="h-5 w-5 text-purple-300" aria-hidden="true" />
                             <span className="font-mono text-2xl font-bold text-white">
-                              {isUntimed ? `${openPauseSeconds}s` : `${pauseSecondsLeft}s`}
+                              {isUntimed
+                                ? formatClock(openPauseSeconds)
+                                : formatClock(pauseSecondsLeft)}
                             </span>
                           </div>
                           {isUntimed ? (
                             <span className="rounded-full border border-[#D8B978]/45 bg-[#D8B978]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#EFE4C8]">
                               Untimed Calm Pause
                             </span>
-                          ) : null}
+                          ) : (
+                            <div className="flex items-center gap-1">
+                              {[60, 120, 300].map((secs) => {
+                                const active = pausePresetSeconds === secs;
+                                return (
+                                  <button
+                                    key={secs}
+                                    type="button"
+                                    onClick={() => {
+                                      setPauseRunning(false);
+                                      setPausePresetSeconds(secs);
+                                      setPauseSecondsLeft(secs);
+                                    }}
+                                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                                      active
+                                        ? 'bg-[#D8B978] text-[#090B1A]'
+                                        : 'border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                                    }`}
+                                  >
+                                    {secs / 60}m
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -1050,7 +1147,7 @@ export function ShantiSanctuary() {
                               ? 'Pause Timer'
                               : isUntimed
                               ? 'Start Open Pause'
-                              : 'Start One-Minute Pause'}
+                              : `Start ${pausePresetSeconds / 60}-Minute Pause`}
                           </button>
                           <button
                             type="button"
@@ -1099,6 +1196,97 @@ export function ShantiSanctuary() {
                           >
                             <Music2 className="h-3 w-3 text-[#D8B978]" aria-hidden="true" />
                             Bansuri Flute
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {activity === 'meta-awareness' && (
+                      <div className="space-y-3 rounded-2xl border border-[#D8B978]/30 bg-[#080B20]/70 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <Brain className="h-5 w-5 text-[#D8B978]" aria-hidden="true" />
+                            <div>
+                              <p className="font-mono text-xl font-bold text-white">
+                                {isUntimed
+                                  ? formatClock(metaElapsedSeconds)
+                                  : formatClock(Math.max(0, 1800 - metaElapsedSeconds))}
+                              </p>
+                              <p className="text-[11px] text-slate-400">
+                                Next 5m chime in {formatClock(300 - (metaElapsedSeconds % 300))}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] text-[#EFE4C8]">
+                            {metaRedirects} redirects · {metaCheckIns} check-ins
+                          </span>
+                        </div>
+
+                        {metaPromptOpen ? (
+                          <div className="space-y-2 rounded-xl border border-[#D8B978]/45 bg-[#121536]/85 p-3">
+                            <p className="text-xs font-semibold text-[#FFF6DC]">
+                              5-Min Check-In: Was your mind wandering?
+                            </p>
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setMetaCheckIns((c) => c + 1);
+                                  setMetaPromptOpen(false);
+                                  setStatusMessage('Steady presence noticed—continue reading.');
+                                }}
+                                className="rounded-full border border-emerald-400/45 bg-emerald-950/50 px-3 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-900/50"
+                              >
+                                Focused on Text
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setMetaCheckIns((c) => c + 1);
+                                  setMetaRedirects((r) => r + 1);
+                                  setMetaPromptOpen(false);
+                                  setStatusMessage('Mind drift caught cleanly—attention redirected.');
+                                }}
+                                className="rounded-full border border-[#D8B978]/55 bg-[#D8B978]/20 px-3 py-1 text-[11px] font-semibold text-[#EFE4C8] hover:bg-[#D8B978]/30"
+                              >
+                                Mind Wandered → Gently Redirected
+                              </button>
+                            </div>
+                          </div>
+                        ) : null}
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setMetaRunning((r) => !r)}
+                            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-[#F3D792] to-[#C89B48] px-4 py-1.5 text-xs font-bold text-[#090B1A]"
+                          >
+                            {metaRunning ? 'Pause Focus Block' : 'Start 30m Drill'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playCrystalChime(true);
+                              setMetaPromptOpen(true);
+                            }}
+                            className="inline-flex min-h-9 items-center rounded-full border border-[#D8B978]/45 bg-[#D8B978]/10 px-3.5 py-1.5 text-xs font-semibold text-[#EFE4C8] hover:bg-[#D8B978]/20"
+                          >
+                            5m Check-In Prompt
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const logged = Math.max(30, metaElapsedSeconds);
+                              setMetaRunning(false);
+                              setMetaElapsedSeconds(0);
+                              setMetaPromptOpen(false);
+                              recordShantiSession(logged);
+                              playCrystalChime(soundEnabled);
+                              setStatusMessage('Deep focus block logged to your journey.');
+                            }}
+                            className="inline-flex min-h-9 items-center rounded-full border border-white/20 px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10"
+                          >
+                            Save Block
                           </button>
                         </div>
                       </div>

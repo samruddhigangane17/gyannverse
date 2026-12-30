@@ -27,7 +27,9 @@
   - *Ripple Meditation* (interactive water ripples with authentic water ripple sound effect)
   - *Sound of Nature* (multi-layer mixer: **Bansuri Flute Meditation**, **Cosmic Calm Pad**, **Mountain Stream**, **Night Rain**, and **Temple Chimes**)
   - *Mindful Observation* (sanctuary prompts + local, unsaved gratitude reflection)
-  - *One-Minute Pause* (countdown or untimed open pause with gentle completion logging)
+  - *Calm Pause (1–5m)* (1, 2, or 5-minute breath anchor or untimed open pause with completion logging)
+  - *Meta-Awareness Drill* (30-minute deep study/reading timer with 5-minute check-in chimes: *"Was my mind wandering?"*)
+- **Science-Backed Focus Guide (`/focus-guide`)**: Interactive companion lab covering aerobic movement, 7–8h rest, single-tasking readiness checks, five neural exercises connected to YUKTI realms, a 30-second **Detailed Visualization Studio**, and single-task focus anchor launcher.
 - **Krishna Wisdom Companion (`KrishnaMentorDrawer`)**: Slide-over mentor drawer accessible across `/world`, `/island/[slug]`, and `/shanti` offering **Daily Shloka + Modern Takeaway**, **Realm Lore**, **Game Hints**, and non-intrusive mood guidance.
 - **Panch Tatva Lore Codex (`/codex`)**: Collectible shrine unlocking elemental relics, parables, and mantras—plus the *Golden Kalpavriksha Crown*—as element crystals awaken.
 - **Journey Dashboard & Accessibility (`/dashboard`, `/profile`)**: Tracks crystals (`0–5`), gentle streaks (never punishes missed days), Kalpavriksha growth, achievement badges, session history, sound/volume controls, **Reduced Motion**, **Untimed Mode**, **High-Contrast Typography**, JSON backup export/import, **Weekly Reflection (`.md`)** export, and optional Supabase Cloud Sync.
@@ -55,7 +57,8 @@
 | `/world` | Interactive 3D Panchabhoomi Five-Island World Map & Kalpavriksha |
 | `/island/[slug]` | Element-specific 3D diorama, difficulty quick-select, and launch panel |
 | `/play/[gameId]` | Unified `GameShell` wrapping each of the five cognitive mini-games |
-| `/shanti` | Shanti Sthal 3D moonlight lotus sanctuary & meditation audio mixer |
+| `/shanti` | Shanti Sthal 3D moonlight lotus sanctuary, Meta-Awareness Drill & meditation audio mixer |
+| `/focus-guide` | Science-Backed Focus Guide, readiness checklist, visualization studio & anchor builder |
 | `/codex` | Panch Tatva Lore Codex & unlocked artifact shrine |
 | `/dashboard` | Progress overview, streaks, skill breakdown, achievements & session log |
 | `/profile` | Seeker profile, accessibility toggles, data backups, reflection export & cloud sync |

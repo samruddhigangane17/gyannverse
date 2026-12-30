@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Brain,
   ChevronLeft,
   ChevronRight,
   Flower2,
@@ -232,6 +233,21 @@ export function WorldExplorer() {
           >
             <BookOpen className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
             <span className="hidden sm:inline">Lore Codex</span>
+          </Link>
+
+          <Link
+            href="/focus-guide"
+            onClick={(e) =>
+              handleFlowLinkClick(e, '/focus-guide', {
+                label: 'Opening Focus & Neural Guide',
+                accentHex: '#2DD4BF',
+              })
+            }
+            aria-label="Science-Backed Focus Guide"
+            className="yukti-glass inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-teal-300/55 hover:text-teal-200"
+          >
+            <Brain className="h-3.5 w-3.5 text-teal-300" aria-hidden="true" />
+            <span className="hidden sm:inline">Focus Guide</span>
           </Link>
         </div>
 

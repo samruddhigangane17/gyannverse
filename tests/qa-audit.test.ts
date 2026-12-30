@@ -79,3 +79,22 @@ test('Krishna guide, EmotionCheckIn, and Profile follow safety and opt-out rules
     }
   }
 });
+
+test('Focus Guide follows non-clinical wording and includes drivers and exercises', () => {
+  const focusData = readFileSync(
+    path.join(process.cwd(), 'lib/data/focusGuide.ts'),
+    'utf8'
+  );
+  const focusPage = readFileSync(
+    path.join(process.cwd(), 'app/focus-guide/page.tsx'),
+    'utf8'
+  );
+  for (const source of [focusData, focusPage]) {
+    const lower = source.toLowerCase();
+    for (const term of BANNED_CLINICAL_TERMS) {
+      assert.equal(lower.includes(term), false, `Unexpected clinical term "${term}"`);
+    }
+  }
+  assert.match(focusData, /The 5-Minute Meta-Awareness Drill/);
+  assert.match(focusData, /Quality Sleep \(7–8 Hours\)/);
+});

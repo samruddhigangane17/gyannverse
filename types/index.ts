@@ -92,4 +92,5 @@ export type ShantiActivityId =
   | 'ripple-meditation'
   | 'sound-nature'
   | 'mindful-observation'
-  | 'one-minute-pause';
+  | 'one-minute-pause'
+  | 'meta-awareness';
