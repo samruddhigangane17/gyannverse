@@ -15,8 +15,10 @@ import {
   RotateCcw,
   Sparkles,
   Trophy,
+  UserRound,
   Wind,
 } from 'lucide-react';
+import { SeekerAuthModal } from '@/components/auth/SeekerAuthModal';
 import { ImpactPanel } from '@/components/baseline/ImpactPanel';
 import { BaselineComparisonPanel } from '@/components/dashboard/BaselineComparisonPanel';
 import { useHydrated } from '@/components/games/useHydrated';
@@ -149,8 +151,11 @@ function getBadgeProgress(
 export default function DashboardPage() {
   const hydrated = useHydrated();
   const [mobileTab, setMobileTab] = useState<MobileTab>('overview');
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const crystals = useAppStore((s) => s.crystals);
   const xp = useAppStore((s) => s.xp);
+  const activeUserId = useAppStore((s) => s.activeUserId);
+  const seekerName = useAppStore((s) => s.settings.seekerName);
   const streakDays = useAppStore((s) => s.streakDays);
   const longestStreak = useAppStore((s) => s.longestStreak);
   const exploredIslands = useAppStore((s) => s.exploredIslands);
@@ -224,7 +229,12 @@ export default function DashboardPage() {
       <header className="relative z-10 flex flex-wrap items-start justify-between gap-4 pt-2">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#EFE4C8]/85">
-            Sanctuary Progress · Yukti
+            Sanctuary Progress · Yukti ·{' '}
+            {seekerName?.trim()
+              ? seekerName.trim()
+              : activeUserId === 'guest'
+              ? 'Guest Slot'
+              : activeUserId}
           </p>
           <h1 className="mt-1 bg-gradient-to-b from-[#FFF6DC] via-[#E5C682] to-[#B0843F] bg-clip-text text-3xl font-semibold uppercase tracking-[0.04em] text-transparent drop-shadow-[0_4px_20px_rgba(6,8,24,0.85)] sm:text-4xl">
             Your Journey Dashboard
@@ -241,6 +251,14 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => setAuthModalOpen(true)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#D8B978]/60 bg-[#0A0D24]/85 px-4 py-2 text-xs font-semibold text-[#EFE4C8] backdrop-blur-md transition hover:bg-[#D8B978]/20"
+          >
+            <UserRound className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+            {seekerName?.trim() ? `Account: ${seekerName.trim()}` : 'Sign In / Switch User'}
+          </button>
           <FlowLink
             href="/world"
             flowLabel="Entering Panchabhoomi"
@@ -719,6 +737,11 @@ export default function DashboardPage() {
           Breathe. Balance. Grow.
         </FlowLink>
       </div>
+
+      <SeekerAuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+      />
     </div>
   );
 }

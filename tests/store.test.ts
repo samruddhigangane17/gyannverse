@@ -22,9 +22,11 @@ Object.defineProperty(globalThis, 'localStorage', {
 const { useAppStore, getLocalDateKey } = await import('../store/useAppStore');
 const { getAdaptiveRecommendation } = await import('../lib/adaptive/difficultyEngine');
 const { XP_REWARDS, getLevelInfo } = await import('../lib/gamification/xp');
+const { upsertLocalSeekerAccount, GUEST_USER_ID } = await import('../lib/auth/seekerAccounts');
 
 beforeEach(() => {
   memoryStorage.clear();
+  useAppStore.getState().switchSeekerAccount(GUEST_USER_ID, '');
   useAppStore.getState().resetDemoData();
 });
 
@@ -226,4 +228,28 @@ test('XP rewards, baseline assessment, calmness shifts, and emotional reflection
 
   const lvl = getLevelInfo(useAppStore.getState().xp);
   assert.ok(lvl.xp >= XP_REWARDS.BASELINE_ASSESSMENT + XP_REWARDS.ACTIVITY_COMPLETE * 2);
+});
+
+test('per-user account switching isolates Dashboard XP, crystals, and sessions cleanly', () => {
+  const userA = upsertLocalSeekerAccount({ name: 'Samruddhi' });
+  useAppStore.getState().switchSeekerAccount(userA.account.id, userA.account.name);
+  useAppStore.getState().recordGameCompletion('memory-garden', {
+    score: 90,
+    accuracy: 90,
+    durationSeconds: 25,
+  });
+  assert.equal(useAppStore.getState().crystals, 1);
+  assert.ok(useAppStore.getState().xp >= XP_REWARDS.ACTIVITY_COMPLETE);
+
+  // Switch to User B -> brand-new clean Dashboard
+  const userB = upsertLocalSeekerAccount({ name: 'Aarav' });
+  useAppStore.getState().switchSeekerAccount(userB.account.id, userB.account.name);
+  assert.equal(useAppStore.getState().crystals, 0);
+  assert.equal(useAppStore.getState().xp, 0);
+  assert.equal(useAppStore.getState().sessions.length, 0);
+
+  // Switch back to User A -> User A progress returns intact
+  useAppStore.getState().switchSeekerAccount(userA.account.id, userA.account.name);
+  assert.equal(useAppStore.getState().crystals, 1);
+  assert.equal(useAppStore.getState().sessions.length, 1);
 });

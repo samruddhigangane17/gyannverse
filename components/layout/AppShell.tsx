@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
-import { Flame, Gem, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Flame, Gem, Sparkles, UserRound, Volume2, VolumeX } from 'lucide-react';
+import { SeekerAuthModal } from '@/components/auth/SeekerAuthModal';
 import { useHydrated } from '@/components/games/useHydrated';
 import { setMasterVolume } from '@/lib/audio/soundEffects';
+import { GUEST_USER_ID } from '@/lib/auth/seekerAccounts';
 import { useAppStore } from '@/store/useAppStore';
 import { RouteFlowProvider, useRouteFlow } from './RouteFlowProvider';
 
@@ -26,10 +28,18 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const { handleFlowLinkClick } = useRouteFlow();
   const crystals = useAppStore((s) => s.crystals);
   const streakDays = useAppStore((s) => s.streakDays);
+  const activeUserId = useAppStore((s) => s.activeUserId);
+  const seekerName = useAppStore((s) => s.settings.seekerName);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const soundVolume = useAppStore((s) => s.settings.soundVolume ?? 0.7);
   const highContrast = useAppStore((s) => s.settings.highContrast ?? false);
   const updateSettings = useAppStore((s) => s.updateSettings);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const accountBadgeLabel =
+    activeUserId !== GUEST_USER_ID && seekerName?.trim()
+      ? seekerName.trim()
+      : seekerName?.trim() || 'Sign In';
 
   useEffect(() => {
     setMasterVolume(soundVolume);
@@ -100,6 +110,15 @@ function AppShellInner({ children }: { children: ReactNode }) {
                   </span>
                   <button
                     type="button"
+                    onClick={() => setAuthModalOpen(true)}
+                    aria-label="Sign in or switch traveler account"
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-[#D8B978]/45 bg-[#090B1A]/75 px-2.5 text-[11px] font-semibold text-[#EFE4C8] backdrop-blur hover:bg-[#D8B978]/20"
+                  >
+                    <UserRound className="h-3 w-3 text-[#D8B978]" aria-hidden="true" />
+                    <span className="max-w-[70px] truncate">{accountBadgeLabel}</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
                     aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
                     aria-pressed={soundEnabled}
@@ -162,6 +181,15 @@ function AppShellInner({ children }: { children: ReactNode }) {
                   </span>
                   <button
                     type="button"
+                    onClick={() => setAuthModalOpen(true)}
+                    aria-label="Sign in or switch traveler account"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#D8B978]/45 bg-[#090B1A]/70 px-3 text-xs font-semibold text-[#EFE4C8] backdrop-blur transition hover:border-[#D8B978] hover:bg-[#D8B978]/20"
+                  >
+                    <UserRound className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+                    <span className="max-w-[96px] truncate">{accountBadgeLabel}</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
                     aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
                     aria-pressed={soundEnabled}
@@ -191,6 +219,10 @@ function AppShellInner({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
+      <SeekerAuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+      />
     </div>
   );
 }

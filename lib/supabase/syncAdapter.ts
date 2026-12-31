@@ -1,5 +1,6 @@
 'use client';
 
+import { getUserStorageKey } from '@/lib/auth/seekerAccounts';
 import type { Achievement, SessionRecord } from '@/types';
 
 /**
@@ -315,13 +316,19 @@ export async function pullSanctuaryFromCloud(
       };
     }
     if (row.gyannverse_storage) {
-      localStorage.setItem('gyannverse-storage', JSON.stringify(row.gyannverse_storage));
+      localStorage.setItem(
+        getUserStorageKey('gyannverse-storage'),
+        JSON.stringify(row.gyannverse_storage)
+      );
     }
     if (row.check_ins) {
-      localStorage.setItem('yukti-checkins', JSON.stringify(row.check_ins));
+      localStorage.setItem(
+        getUserStorageKey('yukti-checkins'),
+        JSON.stringify(row.check_ins)
+      );
     }
     if (typeof row.spark_note === 'string') {
-      localStorage.setItem('yukti-spark', row.spark_note);
+      localStorage.setItem(getUserStorageKey('yukti-spark'), row.spark_note);
     }
     return {
       ok: true,
@@ -377,9 +384,9 @@ export function exportSanctuaryBackup(): SanctuaryBackupPayload {
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
-    gyannverseStorage: localStorage.getItem('gyannverse-storage'),
-    checkIns: localStorage.getItem('yukti-checkins'),
-    sparkNote: localStorage.getItem('yukti-spark'),
+    gyannverseStorage: localStorage.getItem(getUserStorageKey('gyannverse-storage')),
+    checkIns: localStorage.getItem(getUserStorageKey('yukti-checkins')),
+    sparkNote: localStorage.getItem(getUserStorageKey('yukti-spark')),
   };
 }
 
@@ -394,19 +401,43 @@ export function importSanctuaryBackup(rawJson: string): {
     }
     if (typeof parsed.gyannverseStorage === 'string') {
       JSON.parse(parsed.gyannverseStorage);
-      localStorage.setItem('gyannverse-storage', parsed.gyannverseStorage);
+      localStorage.setItem(
+        getUserStorageKey('gyannverse-storage'),
+        parsed.gyannverseStorage
+      );
     }
     if (typeof parsed.checkIns === 'string') {
       JSON.parse(parsed.checkIns);
-      localStorage.setItem('yukti-checkins', parsed.checkIns);
+      localStorage.setItem(getUserStorageKey('yukti-checkins'), parsed.checkIns);
     }
     if (typeof parsed.sparkNote === 'string') {
-      localStorage.setItem('yukti-spark', parsed.sparkNote);
+      localStorage.setItem(getUserStorageKey('yukti-spark'), parsed.sparkNote);
     }
     return { ok: true };
   } catch {
     return { ok: false, error: 'Invalid backup JSON file.' };
   }
+}
+
+let autoSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Automatically pushes updated Dashboard/Session telemetry to Supabase whenever signed in. */
+export function scheduleAutoCloudSync(latestSession?: SessionRecord) {
+  if (typeof window === 'undefined') return;
+  if (!isSupabaseConfigured()) return;
+  const session = getSavedSupabaseSession();
+  if (!session) return;
+
+  if (latestSession) {
+    void syncSessionRecordToCloud(latestSession);
+  }
+  if (autoSyncTimer) clearTimeout(autoSyncTimer);
+  autoSyncTimer = setTimeout(() => {
+    const current = getSavedSupabaseSession();
+    if (current) {
+      void pushSanctuaryToCloud(current);
+    }
+  }, 600);
 }
 
 export function generateWeeklyReflectionMarkdown(input: {

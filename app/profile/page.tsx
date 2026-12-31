@@ -19,6 +19,7 @@ import {
   UserRound,
   Volume2,
 } from 'lucide-react';
+import { SeekerAuthModal } from '@/components/auth/SeekerAuthModal';
 import { useHydrated } from '@/components/games/useHydrated';
 import { FlowLink } from '@/components/layout/FlowLink';
 import { playCrystalChime, setMasterVolume } from '@/lib/audio/soundEffects';
@@ -94,6 +95,7 @@ export default function ProfilePage() {
   );
   const [cloudStatus, setCloudStatus] = useState('');
   const [cloudBusy, setCloudBusy] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -172,6 +174,15 @@ export default function ProfilePage() {
               {savedNotice}
             </span>
           ) : null}
+
+          <button
+            type="button"
+            onClick={() => setAuthModalOpen(true)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-[#D8B978]/50 bg-[#D8B978]/15 px-4 py-2 text-xs font-semibold text-[#EFE4C8] transition hover:bg-[#D8B978]/25"
+          >
+            <UserRound className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+            Sign In / Switch User
+          </button>
 
           <FlowLink
             href="/world"
@@ -723,10 +734,27 @@ export default function ProfilePage() {
                   </p>
                 ) : null}
               </div>
-            ) : null}
+            ) : (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#07091A]/70 p-4 text-xs text-slate-300">
+                <span>
+                  Per-user accounts save separate Dashboards on this device right away.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setAuthModalOpen(true)}
+                  className="inline-flex min-h-8 items-center rounded-full border border-[#D8B978]/45 bg-[#D8B978]/15 px-3 py-1 text-xs font-semibold text-[#EFE4C8] hover:bg-[#D8B978]/25"
+                >
+                  Open Account Switcher
+                </button>
+              </div>
+            )}
           </div>
         </section>
       </div>
+      <SeekerAuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+      />
     </div>
   );
 }

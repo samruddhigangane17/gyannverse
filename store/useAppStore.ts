@@ -1,7 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import type {
   Achievement,
   AchievementId,
@@ -17,9 +17,39 @@ import type {
   ShantiActivityId,
   UserSettings,
 } from '@/types';
+import {
+  getActiveUserId,
+  getUserStorageKey,
+  GUEST_USER_ID,
+  setActiveUserId,
+} from '@/lib/auth/seekerAccounts';
 import { GAMES } from '@/lib/data/islands';
 import { getDailyElementQuest } from '@/lib/data/dailyQuest';
 import { getRealmRestoration, XP_REWARDS } from '@/lib/gamification/xp';
+import { scheduleAutoCloudSync } from '@/lib/supabase/syncAdapter';
+
+const perUserStorage: StateStorage = {
+  getItem: () => {
+    if (typeof localStorage === 'undefined') return null;
+    try {
+      return localStorage.getItem(getUserStorageKey('gyannverse-storage'));
+    } catch {
+      return null;
+    }
+  },
+  setItem: (_name, value) => {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.setItem(getUserStorageKey('gyannverse-storage'), value);
+    } catch {}
+  },
+  removeItem: () => {
+    if (typeof localStorage === 'undefined') return;
+    try {
+      localStorage.removeItem(getUserStorageKey('gyannverse-storage'));
+    } catch {}
+  },
+};
 
 export const CRYSTAL_PASS_ACCURACY = 55;
 export const MIN_MINDFULNESS_SECONDS = 30;
@@ -111,6 +141,7 @@ export interface ShantiSessionMeta {
 }
 
 export interface AppState {
+  activeUserId: string;
   crystals: number;
   xp: number;
   streakDays: number;
@@ -128,6 +159,8 @@ export interface AppState {
   mindfulnessSeconds: number;
   achievements: Achievement[];
   settings: UserSettings;
+
+  switchSeekerAccount: (userId: string, seekerName?: string) => void;
 
   recordGameCompletion: (
     gameId: GameId,
@@ -323,6 +356,7 @@ export function getKalpavrikshaStage(state: {
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
+      activeUserId: GUEST_USER_ID,
       crystals: 0,
       xp: 0,
       streakDays: 0,
@@ -371,7 +405,7 @@ export const useAppStore = create<AppState>()(
 
         const session: SessionRecord = {
           id: `${gameId}-${Date.now()}`,
-          userId: 'local-seeker',
+          userId: getActiveUserId(),
           gameId,
           islandSlug,
           cognitiveSkill: gameMeta.cognitiveFocus,
@@ -439,6 +473,7 @@ export const useAppStore = create<AppState>()(
           achievements: nextAchievements,
         });
 
+        scheduleAutoCloudSync(session);
         return { awardedCrystal, passed, xpEarned };
       },
 
@@ -467,7 +502,7 @@ export const useAppStore = create<AppState>()(
 
         const session: SessionRecord = {
           id: `${extraGameId}-${Date.now()}`,
-          userId: 'local-seeker',
+          userId: getActiveUserId(),
           gameId: extraGameId,
           islandSlug,
           cognitiveSkill: getSkillLabel(extraGameId, islandSlug),
@@ -532,6 +567,7 @@ export const useAppStore = create<AppState>()(
           achievements: nextAchievements,
         });
 
+        scheduleAutoCloudSync(session);
         return { xpEarned };
       },
 
@@ -557,7 +593,7 @@ export const useAppStore = create<AppState>()(
 
           const entry: MindfulnessSessionRecord = {
             id: `shanti-${Date.now()}`,
-            userId: 'local-seeker',
+            userId: getActiveUserId(),
             activityId: meta?.activityId ?? 'breathe-lotus',
             activityTitle: meta?.activityTitle ?? 'Mindful Sanctuary Session',
             durationSeconds,
@@ -589,12 +625,14 @@ export const useAppStore = create<AppState>()(
             achievements: nextAchievements,
           };
         });
+        scheduleAutoCloudSync();
         return { logged: true, xpEarned };
       },
 
       recordAssessment: (assessment) => {
         const xpEarned = XP_REWARDS.BASELINE_ASSESSMENT;
         const today = getLocalDateKey();
+        const uid = getActiveUserId();
         set((state) => {
           const { nextStreak, nextLongest } = computeNextStreak(
             state.lastActiveDate,
@@ -607,9 +645,10 @@ export const useAppStore = create<AppState>()(
             streakDays: nextStreak,
             longestStreak: nextLongest,
             lastActiveDate: today,
-            assessments: [...state.assessments, assessment],
+            assessments: [...state.assessments, { ...assessment, userId: uid }],
           };
         });
+        scheduleAutoCloudSync();
         return { xpEarned };
       },
 
@@ -621,7 +660,7 @@ export const useAppStore = create<AppState>()(
           const nextCheckin: EmotionalReflectionRecord = {
             ...entry,
             id: `emo-${Date.now()}`,
-            userId: 'local-seeker',
+            userId: getActiveUserId(),
             completedAt: nowIso,
           };
           const nextCheckins = [nextCheckin, ...state.emotionalCheckins].slice(0, 60);
@@ -655,24 +694,89 @@ export const useAppStore = create<AppState>()(
             achievements: nextAchievements,
           };
         });
+        scheduleAutoCloudSync();
         return { xpEarned };
       },
 
-      updateSettings: (patch) =>
+      updateSettings: (patch) => {
         set((state) => ({
           settings: { ...state.settings, ...patch },
-        })),
+        }));
+        scheduleAutoCloudSync();
+      },
+
+      switchSeekerAccount: (userId, seekerName) => {
+        const nextId = userId.trim() || GUEST_USER_ID;
+        setActiveUserId(nextId);
+
+        let restoredState: Partial<AppState> | null = null;
+        try {
+          if (typeof localStorage !== 'undefined') {
+            const raw = localStorage.getItem(
+              getUserStorageKey('gyannverse-storage', nextId)
+            );
+            if (raw) {
+              const parsed = JSON.parse(raw) as { state?: Partial<AppState> };
+              if (parsed && parsed.state && typeof parsed.state === 'object') {
+                restoredState = parsed.state;
+              }
+            }
+          }
+        } catch {}
+
+        const blankState = {
+          activeUserId: nextId,
+          crystals: 0,
+          xp: 0,
+          streakDays: 0,
+          longestStreak: 0,
+          lastActiveDate: null as string | null,
+          exploredIslands: [] as IslandSlug[],
+          crystalsAwardedByGame: {} as Partial<Record<GameId, boolean>>,
+          realmMilestonesAwarded: {} as Partial<Record<IslandSlug, boolean>>,
+          dailyChallengeDates: [] as string[],
+          sessions: [] as SessionRecord[],
+          assessments: [] as BaselineAssessmentResult[],
+          mindfulnessSessions: [] as MindfulnessSessionRecord[],
+          emotionalCheckins: [] as EmotionalReflectionRecord[],
+          mindfulnessCount: 0,
+          mindfulnessSeconds: 0,
+          achievements: INITIAL_ACHIEVEMENTS,
+          settings: {
+            ...DEFAULT_SETTINGS,
+            seekerName: seekerName?.trim() || '',
+          },
+        };
+
+        if (restoredState) {
+          set({
+            ...blankState,
+            ...restoredState,
+            activeUserId: nextId,
+            settings: {
+              ...DEFAULT_SETTINGS,
+              ...(restoredState.settings ?? {}),
+              seekerName:
+                restoredState.settings?.seekerName?.trim() ||
+                seekerName?.trim() ||
+                '',
+            },
+          });
+        } else {
+          set(blankState);
+        }
+      },
 
       resetDemoData: () => {
         try {
           if (typeof localStorage !== 'undefined') {
-            localStorage.removeItem('yukti-checkins');
-            localStorage.removeItem('yukti-checkin-skipped');
-            localStorage.removeItem('yukti-spark');
+            localStorage.removeItem(getUserStorageKey('yukti-checkins'));
+            localStorage.removeItem(getUserStorageKey('yukti-checkin-skipped'));
+            localStorage.removeItem(getUserStorageKey('yukti-spark'));
             localStorage.removeItem('yukti-assessment-skipped');
           }
         } catch {}
-        set({
+        set((state) => ({
           crystals: 0,
           xp: 0,
           streakDays: 0,
@@ -689,13 +793,16 @@ export const useAppStore = create<AppState>()(
           mindfulnessCount: 0,
           mindfulnessSeconds: 0,
           achievements: INITIAL_ACHIEVEMENTS,
-          settings: DEFAULT_SETTINGS,
-        });
+          settings: {
+            ...DEFAULT_SETTINGS,
+            seekerName: state.settings.seekerName ?? '',
+          },
+        }));
       },
     }),
     {
       name: 'gyannverse-storage',
-      storage: createJSONStorage(() => localStorage),
+      storage: createJSONStorage(() => perUserStorage),
     }
   )
 );
