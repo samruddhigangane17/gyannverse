@@ -16,6 +16,7 @@ import {
   Sparkles,
   TreePine,
 } from 'lucide-react';
+import { ISLAND_GAMES } from '@/games/core';
 import { getDailyElementQuest, isDailyQuestCompleted } from '@/lib/data/dailyQuest';
 import { GAMES, ISLANDS, getIslandBySlug } from '@/lib/data/islands';
 import type { WorldFocusTarget } from '@/components/three/WorldMapScene';
@@ -407,6 +408,69 @@ export function WorldExplorer() {
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
+
+              {/* Direct Links to Lantern, Flexibility & Bonus Games on this Island */}
+              {(() => {
+                const realmExtras = ISLAND_GAMES.filter(
+                  (g) => g.island === selectedIsland.slug
+                );
+                return (
+                  <div className="mt-4 space-y-2 border-t border-white/10 pt-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[#D8B978]">
+                      More {selectedIsland.name} Games &amp; Lantern Labs
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedIsland.slug === 'jal' ? (
+                        <Link
+                          href="/emotion-ocean"
+                          onClick={(e) =>
+                            handleFlowLinkClick(e, '/emotion-ocean', {
+                              label: 'Opening Emotion Ocean',
+                              accentHex: selectedIsland.accentHex,
+                            })
+                          }
+                          className="inline-flex min-h-8 items-center rounded-full border border-cyan-300/45 bg-cyan-400/15 px-3 py-1 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-400/25"
+                        >
+                          Emotion Ocean
+                        </Link>
+                      ) : null}
+                      {selectedIsland.slug === 'akash' ? (
+                        <Link
+                          href="/shanti"
+                          onClick={(e) =>
+                            handleFlowLinkClick(e, '/shanti', {
+                              label: 'Entering Shanti Sthal',
+                              accentHex: '#2DD4BF',
+                            })
+                          }
+                          className="inline-flex min-h-8 items-center rounded-full border border-teal-300/45 bg-teal-400/15 px-3 py-1 text-[11px] font-semibold text-teal-100 hover:bg-teal-400/25"
+                        >
+                          Guided Breathing
+                        </Link>
+                      ) : null}
+                      {realmExtras.map((extra) => (
+                        <Link
+                          key={extra.id}
+                          href={`/island/${selectedIsland.slug}/${extra.id}`}
+                          onClick={(e) =>
+                            handleFlowLinkClick(
+                              e,
+                              `/island/${selectedIsland.slug}/${extra.id}`,
+                              {
+                                label: `Opening ${extra.title}`,
+                                accentHex: selectedIsland.accentHex,
+                              }
+                            )
+                          }
+                          className="inline-flex min-h-8 items-center rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-200 transition hover:border-[#D8B978]/60 hover:text-white"
+                        >
+                          {extra.title}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Island Tour Controls */}
               <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-xs">

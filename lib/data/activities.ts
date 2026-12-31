@@ -66,12 +66,12 @@ export const REALM_ACTIVITIES: RealmActivitySpec[] = [
   {
     id: 'sequence-recall',
     islandSlug: 'prithvi',
-    title: 'Sequence Recall',
-    skill: 'Auditory-visual sequence recall',
+    title: 'Vrindavan Echoes (Glowing Lanterns)',
+    skill: 'Sequence recall & auditory memory',
     objective:
-      'Strengthen sequential recall by echoing glowing lotus tones in exact order as sequence length grows.',
+      'Strengthen sequential recall by echoing glowing lotus lanterns in exact order as sequence length grows.',
     instructions:
-      'Observe the chime-and-petal sequence until it finishes, then tap or key in the petals in matching order.',
+      'Watch the glowing lanterns illuminate in order, then tap them back cleanly.',
     difficulty: 'Progressive (Levels 1–3)',
     estimatedDuration: '1–2 min',
     href: '/island/prithvi/vrindavan-echoes',
@@ -80,7 +80,7 @@ export const REALM_ACTIVITIES: RealmActivitySpec[] = [
   {
     id: 'pattern-recognition',
     islandSlug: 'prithvi',
-    title: 'Pattern Recognition',
+    title: 'Kurukshetra Path (Pattern Grid)',
     skill: 'Spatial pattern recognition',
     objective:
       'Reproduce sacred spatial path geometry from memory after brief observation.',
@@ -201,12 +201,12 @@ export const REALM_ACTIVITIES: RealmActivitySpec[] = [
   {
     id: 'distraction-control',
     islandSlug: 'vayu',
-    title: 'Distraction Control',
+    title: 'The Chariot’s Reins (Distraction Control)',
     skill: 'Inhibition & impulse filtering',
     objective:
       'Respond steadily to true sky signals while pausing on tempting distractors.',
     instructions:
-      'Tap only when the designated clear signal appears and hold steady whenever distracting decoys flash.',
+      'Tap only when the designated lotus signal appears and resist distracting decoys.',
     difficulty: 'Progressive (Levels 1–3)',
     estimatedDuration: '2 min',
     href: '/island/vayu/chariots-reins',
@@ -215,12 +215,12 @@ export const REALM_ACTIVITIES: RealmActivitySpec[] = [
   {
     id: 'attention-training',
     islandSlug: 'vayu',
-    title: 'Attention Training',
+    title: 'Flute’s Stillness (Lantern Breath)',
     skill: 'Sustained attention endurance',
     objective:
-      'Maintain continuous steady focus across subtle drifting cues without zoning out.',
+      'Breathe with the expanding lantern and tap steadily at peak calm glow without zoning out.',
     instructions:
-      'Track each calm focal prompt through the full round and avoid premature clicks.',
+      'Watch the glowing lantern expand gently and tap calmly at its fullest peak.',
     difficulty: 'Progressive (Levels 1–3)',
     estimatedDuration: '2 min',
     href: '/island/vayu/flutes-stillness',
