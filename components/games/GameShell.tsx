@@ -22,6 +22,8 @@ import LogicForgeGame from '@/games/logic-forge/LogicForgeGame';
 import MemoryGarden from '@/games/memory-garden/MemoryGarden';
 import { playCrystalChime } from '@/lib/audio/soundEffects';
 import { loadCheckIns } from '@/components/baseline/storage';
+import { getAdaptiveRecommendation } from '@/lib/adaptive/difficultyEngine';
+import { REALM_ACTIVITIES } from '@/lib/data/activities';
 import { getIslandBySlug } from '@/lib/data/islands';
 import { CRYSTAL_PASS_ACCURACY, useAppStore } from '@/store/useAppStore';
 import type { Difficulty, GameId, GameMeta, GameProps, GameResult } from '@/types';
@@ -51,6 +53,7 @@ export function GameShell({ game }: { game: GameMeta }) {
   const untimedMode = useAppStore((s) => s.settings.untimedMode);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
   const sessions = useAppStore((s) => s.sessions);
+  const assessments = useAppStore((s) => s.assessments);
   const crystalsAwardedByGame = useAppStore((s) => s.crystalsAwardedByGame);
   const updateSettings = useAppStore((s) => s.updateSettings);
   const record = useAppStore((s) => s.recordGameCompletion);
@@ -60,7 +63,7 @@ export function GameShell({ game }: { game: GameMeta }) {
   const [runCount, setRunCount] = useState(1);
   const [baselineSkipped, setBaselineSkipped] = useState(false);
   const [result, setResult] = useState<
-    (GameResult & { crystal: boolean; passed: boolean }) | null
+    (GameResult & { crystal: boolean; passed: boolean; xpEarned: number }) | null
   >(null);
   const [showRewardModal, setShowRewardModal] = useState(false);
 
@@ -76,6 +79,8 @@ export function GameShell({ game }: { game: GameMeta }) {
   const difficulty = picked ?? queryDifficulty ?? saved;
   const Game = GAME_MODULES[game.id];
   const island = getIslandBySlug(game.islandSlug);
+  const activitySpec = REALM_ACTIVITIES.find((a) => a.gameId === game.id);
+  const adaptive = getAdaptiveRecommendation(sessions, [game.id], difficulty);
   const exit = () =>
     navigateWithFlow(`/island/${game.islandSlug}`, {
       label: `Returning to ${island?.name ?? 'Sanctuary'}`,
@@ -83,11 +88,11 @@ export function GameShell({ game }: { game: GameMeta }) {
     });
 
   const complete = (r: GameResult) => {
-    const { awardedCrystal, passed } = record(game.id, r, difficulty);
+    const { awardedCrystal, passed, xpEarned } = record(game.id, r, difficulty);
     if (passed) {
       playCrystalChime(soundEnabled);
     }
-    setResult({ ...r, crystal: awardedCrystal, passed });
+    setResult({ ...r, crystal: awardedCrystal, passed, xpEarned });
     setShowRewardModal(passed);
     setPhase('results');
   };
@@ -109,6 +114,7 @@ export function GameShell({ game }: { game: GameMeta }) {
   const showFirstGameBaseline =
     phase === 'intro' &&
     sessions.length === 0 &&
+    assessments.length === 0 &&
     !hasBaselineSkippedFlag &&
     loadCheckIns().length === 0;
 
@@ -206,19 +212,19 @@ export function GameShell({ game }: { game: GameMeta }) {
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8B978]/35 bg-[#D8B978]/10 px-4 py-3 text-xs">
                   <div>
                     <p className="font-semibold text-[#EFE4C8]">
-                      Optional 30-second baseline before your first game
+                      Optional 5-part Baseline Assessment before starting
                     </p>
                     <p className="text-slate-300">
-                      Capture a quick starting snapshot (private &amp; local only).
+                      Record your initial Memory, Focus, Logic &amp; Calmness snapshot (+25 XP).
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <FlowLink
-                      href={`/check-in?returnTo=${encodeURIComponent(`/play/${game.id}?difficulty=${difficulty}`)}`}
-                      flowLabel="Opening Quick Check-In"
+                      href="/assessment"
+                      flowLabel="Opening Baseline Assessment"
                       className="inline-flex min-h-8 items-center rounded-full bg-[#D8B978] px-3.5 py-1 text-xs font-bold text-[#090B1A] hover:bg-[#EFE4C8]"
                     >
-                      Take 30s Check-In
+                      Take Baseline Assessment
                     </FlowLink>
                     <button
                       type="button"
@@ -235,6 +241,60 @@ export function GameShell({ game }: { game: GameMeta }) {
                   </div>
                 </div>
               ) : null}
+
+              {activitySpec ? (
+                <dl className="grid gap-2.5 rounded-2xl border border-white/10 bg-[#070A1B]/70 p-4 text-xs sm:grid-cols-2">
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wider text-slate-400">
+                      Skill Practised
+                    </dt>
+                    <dd className="mt-0.5 text-slate-100">{activitySpec.skill}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-semibold uppercase tracking-wider text-slate-400">
+                      Estimated Duration
+                    </dt>
+                    <dd className="mt-0.5 text-slate-100">
+                      {activitySpec.estimatedDuration}
+                    </dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="font-semibold uppercase tracking-wider text-slate-400">
+                      Objective
+                    </dt>
+                    <dd className="mt-0.5 text-slate-200">{activitySpec.objective}</dd>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <dt className="font-semibold uppercase tracking-wider text-slate-400">
+                      Instructions
+                    </dt>
+                    <dd className="mt-0.5 text-slate-300">
+                      {activitySpec.instructions}
+                    </dd>
+                  </div>
+                </dl>
+              ) : null}
+
+              <div className="rounded-2xl border border-cyan-300/20 bg-cyan-950/15 px-4 py-3 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-cyan-200">
+                    Adaptive Pace Insight · {adaptive.recommendedDifficulty.toUpperCase()}
+                  </p>
+                  {adaptive.recommendedDifficulty !== difficulty ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPicked(adaptive.recommendedDifficulty);
+                        updateSettings({ difficulty: adaptive.recommendedDifficulty });
+                      }}
+                      className="rounded-full border border-cyan-300/45 bg-cyan-400/15 px-3 py-0.5 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-400/25"
+                    >
+                      Apply {adaptive.recommendedDifficulty} pace
+                    </button>
+                  ) : null}
+                </div>
+                <p className="mt-1 text-slate-300">{adaptive.reason}</p>
+              </div>
 
               <div className="space-y-2.5">
                 <p className="text-xs font-semibold uppercase tracking-widest text-slate-300">
@@ -352,9 +412,30 @@ export function GameShell({ game }: { game: GameMeta }) {
                     Accuracy: <strong className="text-white">{result.accuracy}%</strong>
                   </span>
                 ) : null}
+                {result?.attempts !== undefined ? (
+                  <span className="rounded-full border border-white/15 bg-[#090B1A]/65 px-4 py-1.5 text-slate-200">
+                    Attempts: <strong className="text-white">{result.attempts}</strong>
+                  </span>
+                ) : null}
+                {result?.avgResponseTimeMs !== undefined ? (
+                  <span className="rounded-full border border-white/15 bg-[#090B1A]/65 px-4 py-1.5 text-slate-200">
+                    Avg Response:{' '}
+                    <strong className="text-white">{result.avgResponseTimeMs} ms</strong>
+                  </span>
+                ) : null}
                 <span className="rounded-full border border-white/15 bg-[#090B1A]/65 px-4 py-1.5 text-slate-200">
                   Time: <strong className="text-white">{result?.durationSeconds}s</strong>
                 </span>
+                {result?.xpEarned ? (
+                  <span className="rounded-full border border-[#D8B978]/45 bg-[#D8B978]/15 px-4 py-1.5 font-semibold text-[#EFE4C8]">
+                    +{result.xpEarned} XP
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-[#080B20]/70 px-4 py-3 text-xs text-slate-300">
+                <strong className="text-[#D8B978]">Adaptive Guidance:</strong>{' '}
+                {adaptive.reason}
               </div>
 
               <div className="flex flex-wrap gap-3 pt-2">

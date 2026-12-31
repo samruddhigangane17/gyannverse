@@ -260,6 +260,9 @@ export function ShantiSanctuary() {
   const [metaPromptOpen, setMetaPromptOpen] = useState(false);
   const [metaCheckIns, setMetaCheckIns] = useState(0);
   const [metaRedirects, setMetaRedirects] = useState(0);
+  const [naturalFlowNoHold, setNaturalFlowNoHold] = useState(true);
+  const [beforeCalmness, setBeforeCalmness] = useState<number | null>(3);
+  const [afterCalmness, setAfterCalmness] = useState<number | null>(4);
   const [statusMessage, setStatusMessage] = useState('');
 
   const mixerRef = useRef<LayeredShantiMixer | null>(null);
@@ -274,11 +277,16 @@ export function ShantiSanctuary() {
       phase: 'inhale' | 'hold' | 'exhale';
       ms: number;
       cue: string;
-    }[] = [
-      { phase: 'inhale', ms: 4000, cue: 'Breathe in softly' },
-      { phase: 'hold', ms: 3500, cue: 'Hold gently' },
-      { phase: 'exhale', ms: 5500, cue: 'Exhale slowly' },
-    ];
+    }[] = naturalFlowNoHold
+      ? [
+          { phase: 'inhale', ms: 4200, cue: 'Breathe in comfortably' },
+          { phase: 'exhale', ms: 5400, cue: 'Exhale gently without straining' },
+        ]
+      : [
+          { phase: 'inhale', ms: 4000, cue: 'Breathe in softly' },
+          { phase: 'hold', ms: 3500, cue: 'Hold gently' },
+          { phase: 'exhale', ms: 5500, cue: 'Exhale slowly' },
+        ];
     let timer = 0;
 
     const advance = () => {
@@ -296,7 +304,7 @@ export function ShantiSanctuary() {
       window.clearTimeout(timer);
       stopSpeechCues();
     };
-  }, [breathRunning, view, activity, voiceCuesOn]);
+  }, [breathRunning, view, activity, voiceCuesOn, naturalFlowNoHold]);
 
   useEffect(() => {
     if (!pauseRunning) return;
@@ -308,7 +316,12 @@ export function ShantiSanctuary() {
       setPauseSecondsLeft((prev) => {
         if (prev <= 1) {
           setPauseRunning(false);
-          recordShantiSession(pausePresetSeconds);
+          recordShantiSession(pausePresetSeconds, {
+            activityId: 'one-minute-pause',
+            activityTitle: 'One-Minute Pause',
+            beforeCalmness,
+            afterCalmness,
+          });
           playCrystalChime(soundEnabled);
           setStatusMessage('Calm pause completed and saved to your journey.');
           return pausePresetSeconds;
@@ -317,7 +330,15 @@ export function ShantiSanctuary() {
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [pauseRunning, isUntimed, pausePresetSeconds, soundEnabled, recordShantiSession]);
+  }, [
+    pauseRunning,
+    isUntimed,
+    pausePresetSeconds,
+    soundEnabled,
+    recordShantiSession,
+    beforeCalmness,
+    afterCalmness,
+  ]);
 
   useEffect(() => {
     if (!metaRunning) return;
@@ -333,7 +354,12 @@ export function ShantiSanctuary() {
         }
         if (!isUntimed && next >= 1800) {
           setMetaRunning(false);
-          recordShantiSession(1800);
+          recordShantiSession(1800, {
+            activityId: 'meta-awareness',
+            activityTitle: 'Meta-Awareness Drill',
+            beforeCalmness,
+            afterCalmness,
+          });
           playCrystalChime(true);
           setStatusMessage(
             '30-minute Meta-Awareness block completed and saved to your journey.'
@@ -343,7 +369,7 @@ export function ShantiSanctuary() {
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [metaRunning, isUntimed, recordShantiSession]);
+  }, [metaRunning, isUntimed, recordShantiSession, beforeCalmness, afterCalmness]);
 
   useEffect(() => {
     if (view !== 'pond') return;
@@ -435,7 +461,12 @@ export function ShantiSanctuary() {
     const elapsed = isUntimed
       ? openPauseSeconds
       : pausePresetSeconds - pauseSecondsLeft;
-    const { logged } = recordShantiSession(elapsed);
+    const { logged, xpEarned } = recordShantiSession(elapsed, {
+      activityId: activity,
+      activityTitle: activeMeta.label,
+      beforeCalmness,
+      afterCalmness,
+    });
     if (!logged) {
       const remaining = Math.max(1, MIN_MINDFULNESS_SECONDS - elapsed);
       setStatusMessage(
@@ -448,7 +479,7 @@ export function ShantiSanctuary() {
     setOpenPauseSeconds(0);
     setPracticeSeconds(0);
     playCrystalChime(soundEnabled);
-    setStatusMessage('Mindful moment saved. Return whenever you like.');
+    setStatusMessage(`Mindful moment saved (+${xpEarned} XP). Return whenever you like.`);
   }
 
   const activeMoodMeta = selectedMood
@@ -955,21 +986,68 @@ export function ShantiSanctuary() {
 
                     {activity === 'breathe-lotus' && (
                       <div className="space-y-3.5 rounded-2xl border border-white/10 bg-[#080B20]/65 p-4 sm:p-5">
-                        <div className="flex items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5">
                             <Wind className="h-5 w-5 text-pink-300" aria-hidden="true" />
                             <span className="text-base font-semibold capitalize text-white">
                               {breathRunning ? breathPhase : 'Paused'}
                             </span>
                           </div>
-                          <span className="text-xs text-slate-400">
-                            {breathPhase === 'inhale'
-                              ? '4s expand'
-                              : breathPhase === 'hold'
-                              ? '3.5s still'
-                              : '5.5s release'}
-                          </span>
+                          <button
+                            type="button"
+                            aria-pressed={naturalFlowNoHold}
+                            onClick={() => setNaturalFlowNoHold((n) => !n)}
+                            className="rounded-full border border-teal-300/35 bg-teal-400/10 px-3 py-1 text-[11px] font-semibold text-teal-100 hover:bg-teal-400/20"
+                          >
+                            {naturalFlowNoHold
+                              ? 'Natural Flow (No Breath Hold)'
+                              : 'Gentle 4-3.5-5 Rhythm'}
+                          </button>
                         </div>
+
+                        <div className="grid gap-2 rounded-xl border border-white/10 bg-[#050714]/65 p-2.5 text-[11px] sm:grid-cols-2">
+                          <div>
+                            <span className="text-slate-300">Before calmness (1–5):</span>
+                            <div className="mt-1 flex gap-1">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <button
+                                  key={`b-${n}`}
+                                  type="button"
+                                  aria-pressed={beforeCalmness === n}
+                                  onClick={() => setBeforeCalmness(n)}
+                                  className={`h-7 flex-1 rounded-lg border font-semibold ${
+                                    beforeCalmness === n
+                                      ? 'border-[#D8B978] bg-[#D8B978]/25 text-[#EFE4C8]'
+                                      : 'border-white/10 text-slate-300'
+                                  }`}
+                                >
+                                  {n}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <span className="text-slate-300">After calmness (1–5):</span>
+                            <div className="mt-1 flex gap-1">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <button
+                                  key={`a-${n}`}
+                                  type="button"
+                                  aria-pressed={afterCalmness === n}
+                                  onClick={() => setAfterCalmness(n)}
+                                  className={`h-7 flex-1 rounded-lg border font-semibold ${
+                                    afterCalmness === n
+                                      ? 'border-emerald-300 bg-emerald-400/25 text-emerald-100'
+                                      : 'border-white/10 text-slate-300'
+                                  }`}
+                                >
+                                  {n}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+
                         <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
@@ -982,6 +1060,32 @@ export function ShantiSanctuary() {
                               <Play className="h-3.5 w-3.5" aria-hidden="true" />
                             )}
                             {breathRunning ? 'Pause Breathing' : 'Resume Breathing'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const { logged, xpEarned } = recordShantiSession(practiceSeconds, {
+                                activityId: 'breathe-lotus',
+                                activityTitle: 'Breathe with Lotus',
+                                beforeCalmness,
+                                afterCalmness,
+                              });
+                              if (!logged) {
+                                const left = Math.max(1, MIN_MINDFULNESS_SECONDS - practiceSeconds);
+                                setStatusMessage(
+                                  `Breathe gently for at least ${MIN_MINDFULNESS_SECONDS}s before saving (${left}s left).`
+                                );
+                                return;
+                              }
+                              setPracticeSeconds(0);
+                              playCrystalChime(soundEnabled);
+                              setStatusMessage(
+                                `Lotus breathing logged (+${xpEarned} XP · Calmness ${beforeCalmness ?? '—'}→${afterCalmness ?? '—'}).`
+                              );
+                            }}
+                            className="inline-flex min-h-10 items-center rounded-full border border-emerald-300/45 bg-emerald-400/15 px-4 py-2 text-xs font-semibold text-emerald-100 hover:bg-emerald-400/25"
+                          >
+                            Save Session
                           </button>
                           <button
                             type="button"

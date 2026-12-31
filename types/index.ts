@@ -4,6 +4,12 @@ export interface GameResult {
   score?: number;
   accuracy?: number;
   durationSeconds: number;
+  correctAnswers?: number;
+  totalQuestions?: number;
+  attempts?: number;
+  avgResponseTimeMs?: number;
+  completionStatus?: 'completed' | 'exited';
+  meta?: Record<string, string | number | boolean>;
 }
 
 /**
@@ -30,11 +36,16 @@ export type ExtraGameId =
   | 'kurukshetra-path'
   | 'chariots-dilemma'
   | 'archers-choice'
+  | 'decision-lab'
+  | 'rule-switch'
   | 'yamuna-ripples'
   | 'krishnas-reframe'
   | 'monsoon-ferryman'
+  | 'emotion-ocean'
   | 'chariots-reins'
   | 'flutes-stillness'
+  | 'creative-thinking-studio'
+  | 'mental-rehearsal'
   | 'sudarshana-mandala'
   | 'cosmic-zoom-out';
 
@@ -63,15 +74,83 @@ export interface GameMeta {
   owner: MemberRoleId;
 }
 
+export interface RealmActivitySpec {
+  id: string;
+  islandSlug: IslandSlug;
+  title: string;
+  skill: string;
+  objective: string;
+  instructions: string;
+  difficulty: string;
+  estimatedDuration: string;
+  href: string;
+  isPrimaryCrystal?: boolean;
+  gameId?: GameId | ExtraGameId;
+}
+
 export interface SessionRecord {
   id: string;
+  userId?: string;
   gameId: GameId | ExtraGameId;
   islandSlug: IslandSlug;
+  cognitiveSkill?: string;
   title?: string;
   difficulty: Difficulty;
   score: number;
+  correctAnswers?: number;
+  totalQuestions?: number;
   accuracy?: number;
+  attempts?: number;
+  avgResponseTimeMs?: number;
   durationSeconds: number;
+  completionStatus?: 'completed' | 'exited';
+  completedAt: string;
+}
+
+export interface BaselineAssessmentResult {
+  id: string;
+  userId?: string;
+  completedAt: string;
+  memoryScore: number;
+  memoryAccuracy: number;
+  memoryMaxSpan: number;
+  focusScore: number;
+  focusAccuracy: number;
+  focusHits: number;
+  focusMisses: number;
+  focusAvgResponseMs: number;
+  logicScore: number;
+  logicAccuracy: number;
+  logicDurationSec: number;
+  emotionSelected?: string | null;
+  emotionalAwarenessRating?: number | null;
+  emotionSkipped?: boolean;
+  calmnessRating?: number | null;
+  focusSelfRating?: number | null;
+  mindfulnessSkipped?: boolean;
+  recommendedRealm: IslandSlug;
+  summaryNote: string;
+}
+
+export interface MindfulnessSessionRecord {
+  id: string;
+  userId?: string;
+  activityId: ShantiActivityId;
+  activityTitle: string;
+  durationSeconds: number;
+  beforeCalmness: number | null;
+  afterCalmness: number | null;
+  completedAt: string;
+}
+
+export interface EmotionalReflectionRecord {
+  id: string;
+  userId?: string;
+  currentEmotion: string;
+  intensity: number;
+  triggerNote?: string;
+  chosenResponse: string;
+  afterEmotion: string;
   completedAt: string;
 }
 
@@ -92,7 +171,14 @@ export type AchievementId =
   | 'shanti-pause'
   | 'streak-3'
   | 'steady-practitioner'
-  | 'deep-mastery';
+  | 'deep-mastery'
+  | 'memory-master'
+  | 'focus-guardian'
+  | 'logic-explorer'
+  | 'emotional-awareness'
+  | 'mindfulness-seeker'
+  | 'creative-thinker'
+  | 'five-realms-explorer';
 
 export interface Achievement {
   id: AchievementId;

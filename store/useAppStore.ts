@@ -5,15 +5,21 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type {
   Achievement,
   AchievementId,
+  BaselineAssessmentResult,
   Difficulty,
+  EmotionalReflectionRecord,
   ExtraGameId,
   GameId,
   GameResult,
   IslandSlug,
+  MindfulnessSessionRecord,
   SessionRecord,
+  ShantiActivityId,
   UserSettings,
 } from '@/types';
 import { GAMES } from '@/lib/data/islands';
+import { getDailyElementQuest } from '@/lib/data/dailyQuest';
+import { getRealmRestoration, XP_REWARDS } from '@/lib/gamification/xp';
 
 export const CRYSTAL_PASS_ACCURACY = 55;
 export const MIN_MINDFULNESS_SECONDS = 30;
@@ -60,16 +66,64 @@ const INITIAL_ACHIEVEMENTS: Achievement[] = [
     title: 'Mastery Spark',
     description: 'Complete any island challenge on Hard difficulty.',
   },
+  {
+    id: 'memory-master',
+    title: 'Memory Master',
+    description: 'Complete 2 Prithvi memory activities with steady recall.',
+  },
+  {
+    id: 'focus-guardian',
+    title: 'Focus Guardian',
+    description: 'Complete 2 Vayu focus challenges cleanly.',
+  },
+  {
+    id: 'logic-explorer',
+    title: 'Logic Explorer',
+    description: 'Complete 2 Agni logic, decision, or rule-switch activities.',
+  },
+  {
+    id: 'emotional-awareness',
+    title: 'Emotional Awareness',
+    description: 'Complete an Emotion Match or Emotion Ocean reflection on Jal.',
+  },
+  {
+    id: 'mindfulness-seeker',
+    title: 'Mindfulness Seeker',
+    description: 'Complete a guided breathing or calmness pause in Shanti Sthal.',
+  },
+  {
+    id: 'creative-thinker',
+    title: 'Creative Thinker',
+    description: 'Complete a creativity, mental rehearsal, or Cosmic Shapes activity.',
+  },
+  {
+    id: 'five-realms-explorer',
+    title: 'Five Realms Explorer',
+    description: 'Complete at least one activity across all five elemental realms.',
+  },
 ];
+
+export interface ShantiSessionMeta {
+  activityId?: ShantiActivityId;
+  activityTitle?: string;
+  beforeCalmness?: number | null;
+  afterCalmness?: number | null;
+}
 
 export interface AppState {
   crystals: number;
+  xp: number;
   streakDays: number;
   longestStreak: number;
   lastActiveDate: string | null;
   exploredIslands: IslandSlug[];
   crystalsAwardedByGame: Partial<Record<GameId, boolean>>;
+  realmMilestonesAwarded: Partial<Record<IslandSlug, boolean>>;
+  dailyChallengeDates: string[];
   sessions: SessionRecord[];
+  assessments: BaselineAssessmentResult[];
+  mindfulnessSessions: MindfulnessSessionRecord[];
+  emotionalCheckins: EmotionalReflectionRecord[];
   mindfulnessCount: number;
   mindfulnessSeconds: number;
   achievements: Achievement[];
@@ -79,15 +133,22 @@ export interface AppState {
     gameId: GameId,
     result: GameResult,
     difficulty?: Difficulty
-  ) => { awardedCrystal: boolean; passed: boolean };
+  ) => { awardedCrystal: boolean; passed: boolean; xpEarned: number };
   recordPracticeCompletion: (
     extraGameId: ExtraGameId,
     islandSlug: IslandSlug,
     title: string,
     result: GameResult,
     difficulty?: Difficulty
-  ) => void;
-  recordShantiSession: (durationSeconds?: number) => { logged: boolean };
+  ) => { xpEarned: number };
+  recordShantiSession: (
+    durationSeconds?: number,
+    meta?: ShantiSessionMeta
+  ) => { logged: boolean; xpEarned: number };
+  recordAssessment: (assessment: BaselineAssessmentResult) => { xpEarned: number };
+  recordEmotionalReflection: (
+    entry: Omit<EmotionalReflectionRecord, 'id' | 'completedAt'>
+  ) => { xpEarned: number };
   updateSettings: (patch: Partial<UserSettings>) => void;
   resetDemoData: () => void;
 }
@@ -135,6 +196,107 @@ function unlockAchievement(
   );
 }
 
+function evaluateSharedAchievements(
+  base: Achievement[],
+  ctx: {
+    nowIso: string;
+    sessions: SessionRecord[];
+    crystalsAwardedByGame: Partial<Record<GameId, boolean>>;
+    exploredIslands: IslandSlug[];
+    mindfulnessCount: number;
+    emotionalCheckins: EmotionalReflectionRecord[];
+    streak: number;
+    latestDifficulty?: Difficulty;
+  }
+): Achievement[] {
+  let next = [...base];
+  const { nowIso } = ctx;
+
+  if (ctx.sessions.length >= 1) {
+    next = unlockAchievement(next, 'first-game', nowIso);
+  }
+  const earnedCrystalsCount = Object.values(ctx.crystalsAwardedByGame).filter(
+    Boolean
+  ).length;
+  if (earnedCrystalsCount >= 5) {
+    next = unlockAchievement(next, 'all-islands-explored', nowIso);
+  }
+  if (ctx.exploredIslands.length >= 5) {
+    next = unlockAchievement(next, 'five-realms-explorer', nowIso);
+  }
+  if (ctx.mindfulnessCount >= 1) {
+    next = unlockAchievement(next, 'shanti-pause', nowIso);
+    next = unlockAchievement(next, 'mindfulness-seeker', nowIso);
+  }
+  if (ctx.streak >= 3) {
+    next = unlockAchievement(next, 'streak-3', nowIso);
+  }
+  if (ctx.sessions.length + ctx.mindfulnessCount >= 5) {
+    next = unlockAchievement(next, 'steady-practitioner', nowIso);
+  }
+  if (ctx.latestDifficulty === 'hard') {
+    next = unlockAchievement(next, 'deep-mastery', nowIso);
+  }
+
+  const prithviCount = ctx.sessions.filter(
+    (s) => s.islandSlug === 'prithvi' && (s.accuracy ?? 0) >= 60
+  ).length;
+  if (prithviCount >= 2) {
+    next = unlockAchievement(next, 'memory-master', nowIso);
+  }
+
+  const vayuCount = ctx.sessions.filter(
+    (s) => s.islandSlug === 'vayu' && (s.accuracy ?? 0) >= 60
+  ).length;
+  if (vayuCount >= 2) {
+    next = unlockAchievement(next, 'focus-guardian', nowIso);
+  }
+
+  const agniCount = ctx.sessions.filter((s) => s.islandSlug === 'agni').length;
+  if (agniCount >= 2) {
+    next = unlockAchievement(next, 'logic-explorer', nowIso);
+  }
+
+  if (
+    ctx.emotionalCheckins.length >= 1 ||
+    ctx.sessions.some((s) => s.islandSlug === 'jal')
+  ) {
+    next = unlockAchievement(next, 'emotional-awareness', nowIso);
+  }
+
+  if (
+    ctx.sessions.some(
+      (s) =>
+        s.islandSlug === 'akash' ||
+        s.gameId === 'creative-thinking-studio' ||
+        s.gameId === 'mental-rehearsal' ||
+        s.gameId === 'cosmic-shapes'
+    )
+  ) {
+    next = unlockAchievement(next, 'creative-thinker', nowIso);
+  }
+
+  return next;
+}
+
+function getSkillLabel(gameId: GameId | ExtraGameId, islandSlug: IslandSlug): string {
+  if (gameId in GAMES) {
+    return GAMES[gameId as GameId].cognitiveFocus;
+  }
+  switch (islandSlug) {
+    case 'prithvi':
+      return 'Memory & pattern recall';
+    case 'jal':
+      return 'Emotional awareness & balance';
+    case 'agni':
+      return 'Logic, decisions & flexibility';
+    case 'vayu':
+      return 'Focus & distraction control';
+    case 'akash':
+      return 'Mindfulness & creative thinking';
+  }
+}
+
 export function getKalpavrikshaStage(state: {
   crystals: number;
   sessions: SessionRecord[];
@@ -162,12 +324,18 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       crystals: 0,
+      xp: 0,
       streakDays: 0,
       longestStreak: 0,
       lastActiveDate: null,
       exploredIslands: [],
       crystalsAwardedByGame: {},
+      realmMilestonesAwarded: {},
+      dailyChallengeDates: [],
       sessions: [],
+      assessments: [],
+      mindfulnessSessions: [],
+      emotionalCheckins: [],
       mindfulnessCount: 0,
       mindfulnessSeconds: 0,
       achievements: INITIAL_ACHIEVEMENTS,
@@ -203,65 +371,75 @@ export const useAppStore = create<AppState>()(
 
         const session: SessionRecord = {
           id: `${gameId}-${Date.now()}`,
+          userId: 'local-seeker',
           gameId,
           islandSlug,
+          cognitiveSkill: gameMeta.cognitiveFocus,
+          title: gameMeta.title,
           difficulty: chosenDifficulty,
           score: result.score ?? 0,
+          correctAnswers: result.correctAnswers,
+          totalQuestions: result.totalQuestions,
           accuracy: result.accuracy,
+          attempts: result.attempts,
+          avgResponseTimeMs: result.avgResponseTimeMs,
           durationSeconds: result.durationSeconds,
+          completionStatus: result.completionStatus ?? 'completed',
           completedAt: nowIso,
         };
 
         const nextSessions = [session, ...state.sessions];
-        const earnedCrystalsCount =
-          Object.values(nextCrystalsAwarded).filter(Boolean).length;
 
-        let nextAchievements = unlockAchievement(
-          state.achievements,
-          'first-game',
-          nowIso
-        );
-        if (earnedCrystalsCount >= 5) {
-          nextAchievements = unlockAchievement(
-            nextAchievements,
-            'all-islands-explored',
-            nowIso
-          );
+        // Award XP: Activity (20) + Daily Challenge (30 once per day) + Realm Milestone (100 once per realm)
+        let xpEarned = XP_REWARDS.ACTIVITY_COMPLETE;
+        const todayQuest = getDailyElementQuest();
+        let nextDailyDates = state.dailyChallengeDates;
+        if (
+          islandSlug === todayQuest.slug &&
+          !nextDailyDates.includes(todayQuest.dateKey)
+        ) {
+          xpEarned += XP_REWARDS.DAILY_CHALLENGE;
+          nextDailyDates = [todayQuest.dateKey, ...nextDailyDates].slice(0, 30);
         }
-        if (nextStreak >= 3) {
-          nextAchievements = unlockAchievement(
-            nextAchievements,
-            'streak-3',
-            nowIso
-          );
+
+        const realmStatus = getRealmRestoration(islandSlug, {
+          sessions: nextSessions,
+          crystalsAwardedByGame: nextCrystalsAwarded,
+          mindfulnessSessions: state.mindfulnessSessions,
+          emotionalCheckins: state.emotionalCheckins,
+        });
+        let nextMilestones = state.realmMilestonesAwarded;
+        if (realmStatus.milestoneReached && !nextMilestones[islandSlug]) {
+          xpEarned += XP_REWARDS.REALM_MILESTONE;
+          nextMilestones = { ...nextMilestones, [islandSlug]: true };
         }
-        if (nextSessions.length + state.mindfulnessCount >= 5) {
-          nextAchievements = unlockAchievement(
-            nextAchievements,
-            'steady-practitioner',
-            nowIso
-          );
-        }
-        if (chosenDifficulty === 'hard') {
-          nextAchievements = unlockAchievement(
-            nextAchievements,
-            'deep-mastery',
-            nowIso
-          );
-        }
+
+        const nextAchievements = evaluateSharedAchievements(state.achievements, {
+          nowIso,
+          sessions: nextSessions,
+          crystalsAwardedByGame: nextCrystalsAwarded,
+          exploredIslands: nextExplored,
+          mindfulnessCount: state.mindfulnessCount,
+          emotionalCheckins: state.emotionalCheckins,
+          streak: nextStreak,
+          latestDifficulty: chosenDifficulty,
+        });
 
         set({
           crystals: state.crystals + (awardedCrystal ? 1 : 0),
+          xp: state.xp + xpEarned,
           streakDays: nextStreak,
           longestStreak: nextLongest,
           lastActiveDate: today,
           exploredIslands: nextExplored,
           crystalsAwardedByGame: nextCrystalsAwarded,
+          realmMilestonesAwarded: nextMilestones,
+          dailyChallengeDates: nextDailyDates,
           sessions: nextSessions,
           achievements: nextAchievements,
         });
 
-        return { awardedCrystal, passed };
+        return { awardedCrystal, passed, xpEarned };
       },
 
       recordPracticeCompletion: (
@@ -289,73 +467,195 @@ export const useAppStore = create<AppState>()(
 
         const session: SessionRecord = {
           id: `${extraGameId}-${Date.now()}`,
+          userId: 'local-seeker',
           gameId: extraGameId,
           islandSlug,
+          cognitiveSkill: getSkillLabel(extraGameId, islandSlug),
           title,
           difficulty: chosenDifficulty,
           score: result.score ?? 0,
+          correctAnswers: result.correctAnswers,
+          totalQuestions: result.totalQuestions,
           accuracy: result.accuracy,
+          attempts: result.attempts,
+          avgResponseTimeMs: result.avgResponseTimeMs,
           durationSeconds: result.durationSeconds,
+          completionStatus: result.completionStatus ?? 'completed',
           completedAt: nowIso,
         };
 
         const nextSessions = [session, ...state.sessions];
-        let nextAchievements = unlockAchievement(
-          state.achievements,
-          'first-game',
-          nowIso
-        );
-        if (nextStreak >= 3) {
-          nextAchievements = unlockAchievement(
-            nextAchievements,
-            'streak-3',
-            nowIso
-          );
-        }
-        if (nextSessions.length + state.mindfulnessCount >= 5) {
-          nextAchievements = unlockAchievement(
-            nextAchievements,
-            'steady-practitioner',
-            nowIso
-          );
+        let xpEarned = XP_REWARDS.ACTIVITY_COMPLETE;
+
+        const todayQuest = getDailyElementQuest();
+        let nextDailyDates = state.dailyChallengeDates;
+        if (
+          islandSlug === todayQuest.slug &&
+          !nextDailyDates.includes(todayQuest.dateKey)
+        ) {
+          xpEarned += XP_REWARDS.DAILY_CHALLENGE;
+          nextDailyDates = [todayQuest.dateKey, ...nextDailyDates].slice(0, 30);
         }
 
+        const realmStatus = getRealmRestoration(islandSlug, {
+          sessions: nextSessions,
+          crystalsAwardedByGame: state.crystalsAwardedByGame,
+          mindfulnessSessions: state.mindfulnessSessions,
+          emotionalCheckins: state.emotionalCheckins,
+        });
+        let nextMilestones = state.realmMilestonesAwarded;
+        if (realmStatus.milestoneReached && !nextMilestones[islandSlug]) {
+          xpEarned += XP_REWARDS.REALM_MILESTONE;
+          nextMilestones = { ...nextMilestones, [islandSlug]: true };
+        }
+
+        const nextAchievements = evaluateSharedAchievements(state.achievements, {
+          nowIso,
+          sessions: nextSessions,
+          crystalsAwardedByGame: state.crystalsAwardedByGame,
+          exploredIslands: nextExplored,
+          mindfulnessCount: state.mindfulnessCount,
+          emotionalCheckins: state.emotionalCheckins,
+          streak: nextStreak,
+          latestDifficulty: chosenDifficulty,
+        });
+
         set({
+          xp: state.xp + xpEarned,
           streakDays: nextStreak,
           longestStreak: nextLongest,
           lastActiveDate: today,
           exploredIslands: nextExplored,
+          realmMilestonesAwarded: nextMilestones,
+          dailyChallengeDates: nextDailyDates,
           sessions: nextSessions,
           achievements: nextAchievements,
         });
+
+        return { xpEarned };
       },
 
-      recordShantiSession: (durationSeconds = 60) => {
+      recordShantiSession: (durationSeconds = 60, meta) => {
         if (durationSeconds < MIN_MINDFULNESS_SECONDS) {
-          return { logged: false };
+          return { logged: false, xpEarned: 0 };
         }
         const nowIso = new Date().toISOString();
+        const today = getLocalDateKey();
+        const xpEarned = XP_REWARDS.ACTIVITY_COMPLETE;
+
         set((state) => {
           const nextCount = state.mindfulnessCount + 1;
-          let nextAchievements = unlockAchievement(
-            state.achievements,
-            'shanti-pause',
-            nowIso
+          const nextExplored = state.exploredIslands.includes('akash')
+            ? state.exploredIslands
+            : [...state.exploredIslands, 'akash' as IslandSlug];
+          const { nextStreak, nextLongest } = computeNextStreak(
+            state.lastActiveDate,
+            state.streakDays,
+            state.longestStreak,
+            today
           );
-          if (state.sessions.length + nextCount >= 5) {
-            nextAchievements = unlockAchievement(
-              nextAchievements,
-              'steady-practitioner',
-              nowIso
-            );
-          }
+
+          const entry: MindfulnessSessionRecord = {
+            id: `shanti-${Date.now()}`,
+            userId: 'local-seeker',
+            activityId: meta?.activityId ?? 'breathe-lotus',
+            activityTitle: meta?.activityTitle ?? 'Mindful Sanctuary Session',
+            durationSeconds,
+            beforeCalmness: meta?.beforeCalmness ?? null,
+            afterCalmness: meta?.afterCalmness ?? null,
+            completedAt: nowIso,
+          };
+          const nextMindfulnessSessions = [entry, ...state.mindfulnessSessions].slice(0, 60);
+
+          const nextAchievements = evaluateSharedAchievements(state.achievements, {
+            nowIso,
+            sessions: state.sessions,
+            crystalsAwardedByGame: state.crystalsAwardedByGame,
+            exploredIslands: nextExplored,
+            mindfulnessCount: nextCount,
+            emotionalCheckins: state.emotionalCheckins,
+            streak: nextStreak,
+          });
+
           return {
+            xp: state.xp + xpEarned,
+            streakDays: nextStreak,
+            longestStreak: nextLongest,
+            lastActiveDate: today,
+            exploredIslands: nextExplored,
             mindfulnessCount: nextCount,
             mindfulnessSeconds: state.mindfulnessSeconds + durationSeconds,
+            mindfulnessSessions: nextMindfulnessSessions,
             achievements: nextAchievements,
           };
         });
-        return { logged: true };
+        return { logged: true, xpEarned };
+      },
+
+      recordAssessment: (assessment) => {
+        const xpEarned = XP_REWARDS.BASELINE_ASSESSMENT;
+        const today = getLocalDateKey();
+        set((state) => {
+          const { nextStreak, nextLongest } = computeNextStreak(
+            state.lastActiveDate,
+            state.streakDays,
+            state.longestStreak,
+            today
+          );
+          return {
+            xp: state.xp + xpEarned,
+            streakDays: nextStreak,
+            longestStreak: nextLongest,
+            lastActiveDate: today,
+            assessments: [...state.assessments, assessment],
+          };
+        });
+        return { xpEarned };
+      },
+
+      recordEmotionalReflection: (entry) => {
+        const xpEarned = XP_REWARDS.ACTIVITY_COMPLETE;
+        const nowIso = new Date().toISOString();
+        const today = getLocalDateKey();
+        set((state) => {
+          const nextCheckin: EmotionalReflectionRecord = {
+            ...entry,
+            id: `emo-${Date.now()}`,
+            userId: 'local-seeker',
+            completedAt: nowIso,
+          };
+          const nextCheckins = [nextCheckin, ...state.emotionalCheckins].slice(0, 60);
+          const nextExplored = state.exploredIslands.includes('jal')
+            ? state.exploredIslands
+            : [...state.exploredIslands, 'jal' as IslandSlug];
+          const { nextStreak, nextLongest } = computeNextStreak(
+            state.lastActiveDate,
+            state.streakDays,
+            state.longestStreak,
+            today
+          );
+
+          const nextAchievements = evaluateSharedAchievements(state.achievements, {
+            nowIso,
+            sessions: state.sessions,
+            crystalsAwardedByGame: state.crystalsAwardedByGame,
+            exploredIslands: nextExplored,
+            mindfulnessCount: state.mindfulnessCount,
+            emotionalCheckins: nextCheckins,
+            streak: nextStreak,
+          });
+
+          return {
+            xp: state.xp + xpEarned,
+            streakDays: nextStreak,
+            longestStreak: nextLongest,
+            lastActiveDate: today,
+            exploredIslands: nextExplored,
+            emotionalCheckins: nextCheckins,
+            achievements: nextAchievements,
+          };
+        });
+        return { xpEarned };
       },
 
       updateSettings: (patch) =>
@@ -369,16 +669,23 @@ export const useAppStore = create<AppState>()(
             localStorage.removeItem('yukti-checkins');
             localStorage.removeItem('yukti-checkin-skipped');
             localStorage.removeItem('yukti-spark');
+            localStorage.removeItem('yukti-assessment-skipped');
           }
         } catch {}
         set({
           crystals: 0,
+          xp: 0,
           streakDays: 0,
           longestStreak: 0,
           lastActiveDate: null,
           exploredIslands: [],
           crystalsAwardedByGame: {},
+          realmMilestonesAwarded: {},
+          dailyChallengeDates: [],
           sessions: [],
+          assessments: [],
+          mindfulnessSessions: [],
+          emotionalCheckins: [],
           mindfulnessCount: 0,
           mindfulnessSeconds: 0,
           achievements: INITIAL_ACHIEVEMENTS,

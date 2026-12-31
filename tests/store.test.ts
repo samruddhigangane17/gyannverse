@@ -20,6 +20,8 @@ Object.defineProperty(globalThis, 'localStorage', {
 });
 
 const { useAppStore, getLocalDateKey } = await import('../store/useAppStore');
+const { getAdaptiveRecommendation } = await import('../lib/adaptive/difficultyEngine');
+const { XP_REWARDS, getLevelInfo } = await import('../lib/gamification/xp');
 
 beforeEach(() => {
   memoryStorage.clear();
@@ -150,4 +152,78 @@ test('recordShantiSession requires 30s minimum before logging and unlocking badg
     resetState.achievements.every((a) => a.unlockedAt === undefined),
     true
   );
+});
+
+test('adaptive difficulty never shifts on a single attempt and obeys 60-85% thresholds', () => {
+  const store = useAppStore.getState();
+  store.recordGameCompletion('memory-garden', {
+    score: 95,
+    accuracy: 95,
+    durationSeconds: 30,
+  }, 'easy');
+
+  const single = getAdaptiveRecommendation(
+    useAppStore.getState().sessions,
+    ['memory-garden'],
+    'easy'
+  );
+  assert.equal(single.action, 'insufficient-data');
+  assert.equal(single.recommendedDifficulty, 'easy');
+
+  useAppStore.getState().recordGameCompletion('memory-garden', {
+    score: 92,
+    accuracy: 92,
+    durationSeconds: 28,
+  }, 'easy');
+  const twoHigh = getAdaptiveRecommendation(
+    useAppStore.getState().sessions,
+    ['memory-garden'],
+    'easy'
+  );
+  assert.equal(twoHigh.action, 'step-up');
+  assert.equal(twoHigh.recommendedDifficulty, 'medium');
+});
+
+test('XP rewards, baseline assessment, calmness shifts, and emotional reflections persist properly', () => {
+  const res = useAppStore.getState().recordAssessment({
+    id: 'a-1',
+    completedAt: new Date().toISOString(),
+    memoryScore: 80,
+    memoryAccuracy: 80,
+    memoryMaxSpan: 5,
+    focusScore: 90,
+    focusAccuracy: 90,
+    focusHits: 6,
+    focusMisses: 1,
+    focusAvgResponseMs: 650,
+    logicScore: 100,
+    logicAccuracy: 100,
+    logicDurationSec: 22,
+    calmnessRating: 3,
+    focusSelfRating: 4,
+    recommendedRealm: 'prithvi',
+    summaryNote: 'Balanced start.',
+  });
+  assert.equal(res.xpEarned, XP_REWARDS.BASELINE_ASSESSMENT);
+
+  const shanti = useAppStore.getState().recordShantiSession(45, {
+    activityId: 'breathe-lotus',
+    activityTitle: 'Breathe with Lotus',
+    beforeCalmness: 2,
+    afterCalmness: 4,
+  });
+  assert.equal(shanti.logged, true);
+  assert.equal(useAppStore.getState().mindfulnessSessions[0]?.beforeCalmness, 2);
+  assert.equal(useAppStore.getState().mindfulnessSessions[0]?.afterCalmness, 4);
+
+  const emo = useAppStore.getState().recordEmotionalReflection({
+    currentEmotion: 'Calm',
+    intensity: 2,
+    chosenResponse: 'Take one quiet step',
+    afterEmotion: 'Lighter & Clearer',
+  });
+  assert.equal(emo.xpEarned, XP_REWARDS.ACTIVITY_COMPLETE);
+
+  const lvl = getLevelInfo(useAppStore.getState().xp);
+  assert.ok(lvl.xp >= XP_REWARDS.BASELINE_ASSESSMENT + XP_REWARDS.ACTIVITY_COMPLETE * 2);
 });

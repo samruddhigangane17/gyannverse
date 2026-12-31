@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RotateCcw, RotateCw, Sparkles } from 'lucide-react';
 import type { Difficulty, GameProps } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { playTone } from '@/lib/audio/soundEffects';
+import { getNowMs } from '@/lib/utils/timing';
 
 interface ConstellationPuzzle {
   id: string;
@@ -190,11 +191,14 @@ export default function CosmicShapesGame({
   const [exactHits, setExactHits] = useState(0);
   const [attempts, setAttempts] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(1);
+  const roundShownAtRef = useRef<number>(0);
+  const responseTimesRef = useRef<number[]>([]);
   const [message, setMessage] = useState(
     'Rotate your celestial prism until its golden apex matches the target.'
   );
 
   useEffect(() => {
+    roundShownAtRef.current = getNowMs();
     const id = window.setInterval(() => {
       setElapsedSeconds((s) => s + 1);
     }, 1000);
@@ -228,6 +232,10 @@ export default function CosmicShapesGame({
       return;
     }
 
+    const now = getNowMs();
+    responseTimesRef.current.push(Math.max(200, now - (roundShownAtRef.current || now)));
+    roundShownAtRef.current = now;
+
     const nextHits = exactHits + 1;
     setExactHits(nextHits);
     playTone(880, 0.25, 0.06, 'triangle', soundEnabled);
@@ -239,10 +247,22 @@ export default function CosmicShapesGame({
       setMessage(`${puzzle.name} aligned! Next constellation ready.`);
     } else {
       const accuracy = Math.round((nextHits / Math.max(1, nextAttempts)) * 100);
+      const avgResponseTimeMs =
+        responseTimesRef.current.length > 0
+          ? Math.round(
+              responseTimesRef.current.reduce((a, b) => a + b, 0) /
+                responseTimesRef.current.length
+            )
+          : undefined;
       onComplete({
         score: nextHits * 30,
         accuracy,
         durationSeconds: Math.max(1, elapsedSeconds),
+        correctAnswers: nextHits,
+        totalQuestions: puzzles.length,
+        attempts: nextAttempts,
+        avgResponseTimeMs,
+        completionStatus: 'completed',
       });
     }
   }

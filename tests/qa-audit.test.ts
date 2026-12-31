@@ -119,3 +119,21 @@ test('Monsoon Ferryman is registered on Jal without banned clinical terms and ke
     assert.equal(lower.includes(term), false, `Unexpected clinical term "${term}"`);
   }
 });
+
+test('Track 2 modules (/assessment, /emotion-ocean, /science, DecisionLab, RuleSwitch, CreativeStudio) stay non-clinical', () => {
+  const paths = [
+    'components/assessment/BaselineAssessment.tsx',
+    'components/jal/EmotionOceanHub.tsx',
+    'app/science/page.tsx',
+    'games/core/DecisionLab.tsx',
+    'games/core/RuleSwitchChallenge.tsx',
+    'games/core/CreativeThinkingStudio.tsx',
+    'games/core/MentalRehearsal.tsx',
+  ];
+  for (const rel of paths) {
+    const src = readFileSync(path.join(process.cwd(), rel), 'utf8').toLowerCase();
+    for (const term of BANNED_CLINICAL_TERMS) {
+      assert.equal(src.includes(term), false, `Banned clinical term "${term}" in ${rel}`);
+    }
+  }
+});

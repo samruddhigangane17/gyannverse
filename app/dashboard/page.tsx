@@ -18,6 +18,7 @@ import {
   Wind,
 } from 'lucide-react';
 import { ImpactPanel } from '@/components/baseline/ImpactPanel';
+import { BaselineComparisonPanel } from '@/components/dashboard/BaselineComparisonPanel';
 import { useHydrated } from '@/components/games/useHydrated';
 import {
   CrystalProgressChart,
@@ -28,8 +29,13 @@ import { Kalpavriksha } from '@/components/rewards/Kalpavriksha';
 import Crystal from '@/components/rewards/Crystal';
 import { getDailyElementQuest, isDailyQuestCompleted } from '@/lib/data/dailyQuest';
 import { GAMES, ISLANDS, getGameById } from '@/lib/data/islands';
+import { getLevelInfo, getRealmRestoration, XP_REWARDS } from '@/lib/gamification/xp';
 import { useAppStore } from '@/store/useAppStore';
-import type { AchievementId, SessionRecord } from '@/types';
+import type {
+  AchievementId,
+  EmotionalReflectionRecord,
+  SessionRecord,
+} from '@/types';
 
 type MobileTab = 'overview' | 'realms' | 'history';
 
@@ -49,7 +55,9 @@ function getBadgeProgress(
   ctx: {
     sessions: SessionRecord[];
     exploredCount: number;
+    crystals: number;
     mindfulnessCount: number;
+    emotionalCheckins: EmotionalReflectionRecord[];
     bestStreak: number;
   }
 ): { current: number; target: number; pct: number } {
@@ -61,10 +69,15 @@ function getBadgeProgress(
       target = 1;
       break;
     case 'all-islands-explored':
+      current = Math.min(5, ctx.crystals);
+      target = 5;
+      break;
+    case 'five-realms-explorer':
       current = Math.min(5, ctx.exploredCount);
       target = 5;
       break;
     case 'shanti-pause':
+    case 'mindfulness-seeker':
       current = Math.min(1, ctx.mindfulnessCount);
       target = 1;
       break;
@@ -80,6 +93,51 @@ function getBadgeProgress(
       current = ctx.sessions.some((s) => s.difficulty === 'hard') ? 1 : 0;
       target = 1;
       break;
+    case 'memory-master':
+      current = Math.min(
+        2,
+        ctx.sessions.filter(
+          (s) => s.islandSlug === 'prithvi' && (s.accuracy ?? 0) >= 60
+        ).length
+      );
+      target = 2;
+      break;
+    case 'focus-guardian':
+      current = Math.min(
+        2,
+        ctx.sessions.filter(
+          (s) => s.islandSlug === 'vayu' && (s.accuracy ?? 0) >= 60
+        ).length
+      );
+      target = 2;
+      break;
+    case 'logic-explorer':
+      current = Math.min(
+        2,
+        ctx.sessions.filter((s) => s.islandSlug === 'agni').length
+      );
+      target = 2;
+      break;
+    case 'emotional-awareness':
+      current =
+        ctx.emotionalCheckins.length >= 1 ||
+        ctx.sessions.some((s) => s.islandSlug === 'jal')
+          ? 1
+          : 0;
+      target = 1;
+      break;
+    case 'creative-thinker':
+      current = ctx.sessions.some(
+        (s) =>
+          s.islandSlug === 'akash' ||
+          s.gameId === 'creative-thinking-studio' ||
+          s.gameId === 'mental-rehearsal' ||
+          s.gameId === 'cosmic-shapes'
+      )
+        ? 1
+        : 0;
+      target = 1;
+      break;
   }
   return {
     current,
@@ -92,10 +150,14 @@ export default function DashboardPage() {
   const hydrated = useHydrated();
   const [mobileTab, setMobileTab] = useState<MobileTab>('overview');
   const crystals = useAppStore((s) => s.crystals);
+  const xp = useAppStore((s) => s.xp);
   const streakDays = useAppStore((s) => s.streakDays);
   const longestStreak = useAppStore((s) => s.longestStreak);
   const exploredIslands = useAppStore((s) => s.exploredIslands);
   const sessions = useAppStore((s) => s.sessions);
+  const assessments = useAppStore((s) => s.assessments);
+  const mindfulnessSessions = useAppStore((s) => s.mindfulnessSessions);
+  const emotionalCheckins = useAppStore((s) => s.emotionalCheckins);
   const crystalsAwardedByGame = useAppStore((s) => s.crystalsAwardedByGame);
   const mindfulnessCount = useAppStore((s) => s.mindfulnessCount);
   const mindfulnessSeconds = useAppStore((s) => s.mindfulnessSeconds);
@@ -108,6 +170,8 @@ export default function DashboardPage() {
       </div>
     );
   }
+
+  const levelInfo = getLevelInfo(xp);
 
   const totalLearningSeconds =
     sessions.reduce((sum, s) => sum + s.durationSeconds, 0) + mindfulnessSeconds;
@@ -214,43 +278,92 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      {/* Today's Elemental Quest Banner */}
-      {(() => {
-        const quest = getDailyElementQuest();
-        const done = isDailyQuestCompleted(quest, sessions);
-        return (
-          <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8B978]/35 bg-[#0A0D24]/82 px-5 py-3.5 backdrop-blur-xl">
-            <div className="flex items-center gap-3">
-              <span
-                className="h-3 w-3 shrink-0 rounded-full"
-                style={{
-                  backgroundColor: quest.accentHex,
-                  boxShadow: `0 0 12px ${quest.accentHex}`,
-                }}
-                aria-hidden="true"
-              />
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D8B978]">
-                  Today&apos;s Elemental Quest · {quest.islandName}
-                </p>
-                <p className="text-xs text-slate-200 sm:text-sm">{quest.prompt}</p>
-              </div>
-            </div>
-            <FlowLink
-              href={`/play/${quest.gameId}`}
-              flowLabel={`Entering ${quest.gameTitle}`}
-              accentHex={quest.accentHex}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                done
-                  ? 'border border-emerald-400/50 bg-emerald-950/50 text-emerald-200'
-                  : 'bg-[#D8B978] font-bold text-[#090B1A] hover:bg-[#EFE4C8]'
-              }`}
-            >
-              {done ? 'Completed Today ✓' : `Play ${quest.gameTitle} →`}
-            </FlowLink>
+      {/* Onboarding Prompt for brand-new seekers (no invented metrics) */}
+      {sessions.length === 0 && assessments.length === 0 ? (
+        <section className="relative z-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-cyan-300/35 bg-[#081529]/85 px-5 py-4 backdrop-blur-xl">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-cyan-200">
+              Welcome to YUKTI · Onboarding
+            </p>
+            <p className="mt-0.5 text-sm text-white">
+              Begin with the 5-part Baseline Assessment (+{XP_REWARDS.BASELINE_ASSESSMENT} XP)
+              to capture your real starting snapshot before exploring the five islands.
+            </p>
           </div>
-        );
-      })()}
+          <FlowLink
+            href="/assessment"
+            flowLabel="Starting Baseline Assessment"
+            className="inline-flex min-h-10 items-center rounded-full bg-cyan-400 px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#04101D]"
+          >
+            Start Baseline Assessment →
+          </FlowLink>
+        </section>
+      ) : null}
+
+      {/* XP & Level Bar + Today's Elemental Quest (+30 XP) */}
+      <div className="relative z-10 grid gap-4 lg:grid-cols-2">
+        <div className="flex flex-col justify-between gap-2 rounded-2xl border border-[#D8B978]/35 bg-[#0A0D24]/82 px-5 py-4 backdrop-blur-xl">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D8B978]">
+                Level {levelInfo.level} · {levelInfo.title}
+              </p>
+              <p className="text-lg font-bold text-white">
+                {levelInfo.xp} XP{' '}
+                <span className="text-xs font-normal text-slate-400">
+                  / {levelInfo.nextLevelXp} XP to next level
+                </span>
+              </p>
+            </div>
+            <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1 text-[11px] text-slate-300">
+              +{XP_REWARDS.ACTIVITY_COMPLETE} XP/activity · +{XP_REWARDS.REALM_MILESTONE} XP milestone
+            </span>
+          </div>
+          <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#38BDF8] via-[#D8B978] to-[#F3D792] transition-all duration-500"
+              style={{ width: `${Math.max(4, levelInfo.progressPct)}%` }}
+            />
+          </div>
+        </div>
+
+        {(() => {
+          const quest = getDailyElementQuest();
+          const done = isDailyQuestCompleted(quest, sessions);
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D8B978]/35 bg-[#0A0D24]/82 px-5 py-3.5 backdrop-blur-xl">
+              <div className="flex items-center gap-3">
+                <span
+                  className="h-3 w-3 shrink-0 rounded-full"
+                  style={{
+                    backgroundColor: quest.accentHex,
+                    boxShadow: `0 0 12px ${quest.accentHex}`,
+                  }}
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D8B978]">
+                    Daily Challenge (+{XP_REWARDS.DAILY_CHALLENGE} XP) · {quest.islandName}
+                  </p>
+                  <p className="text-xs text-slate-200 sm:text-sm">{quest.prompt}</p>
+                </div>
+              </div>
+              <FlowLink
+                href={`/play/${quest.gameId}`}
+                flowLabel={`Entering ${quest.gameTitle}`}
+                accentHex={quest.accentHex}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  done
+                    ? 'border border-emerald-400/50 bg-emerald-950/50 text-emerald-200'
+                    : 'bg-[#D8B978] font-bold text-[#090B1A] hover:bg-[#EFE4C8]'
+                }`}
+              >
+                {done ? 'Completed Today ✓' : `Play ${quest.gameTitle} →`}
+              </FlowLink>
+            </div>
+          );
+        })()}
+      </div>
 
       {/* Primary KPI Row with Floating Element Crown Icons */}
       <div className="relative z-10 grid gap-5 pt-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -401,12 +514,17 @@ export default function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {ISLANDS.map((island) => {
             const hasCrystal = Boolean(crystalsAwardedByGame[island.gameId]);
-            const count = sessions.filter((s) => s.islandSlug === island.slug).length;
+            const restoration = getRealmRestoration(island.slug, {
+              sessions,
+              crystalsAwardedByGame,
+              mindfulnessSessions,
+              emotionalCheckins,
+            });
             const gameTitle = GAMES[island.gameId]?.title ?? island.subtitle;
             return (
               <FlowLink
                 key={island.slug}
-                href={`/play/${island.gameId}`}
+                href={`/island/${island.slug}`}
                 flowLabel={`Entering ${gameTitle}`}
                 accentHex={island.accentHex}
                 className="yukti-glass flex flex-col items-center justify-between gap-3 rounded-2xl p-5 text-center transition hover:-translate-y-1 hover:border-[#D8B978]/50 hover:shadow-[0_12px_32px_rgba(216,185,120,0.16)]"
@@ -414,12 +532,20 @@ export default function DashboardPage() {
                 <div className={hasCrystal ? 'opacity-100' : 'opacity-35 grayscale'}>
                   <Crystal size={64} colorHex={island.accentHex} />
                 </div>
-                <div>
+                <div className="w-full space-y-1.5">
                   <p className="text-sm font-semibold text-white">{island.name}</p>
                   <p className="text-xs text-slate-300">{island.subtitle}</p>
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    {hasCrystal ? 'Crystal collected' : 'Crystal waiting'} · {count}{' '}
-                    {count === 1 ? 'run' : 'runs'}
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full transition-all duration-500"
+                      style={{
+                        width: `${Math.max(4, restoration.restorationPct)}%`,
+                        backgroundColor: island.accentHex,
+                      }}
+                    />
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    {restoration.restorationPct}% restored · {restoration.label}
                   </p>
                 </div>
               </FlowLink>
@@ -451,7 +577,9 @@ export default function DashboardPage() {
               const prog = getBadgeProgress(badge.id, {
                 sessions,
                 exploredCount: exploredIslands.length,
+                crystals,
                 mindfulnessCount,
+                emotionalCheckins,
                 bestStreak: Math.max(longestStreak, streakDays),
               });
               return (
@@ -535,11 +663,21 @@ export default function DashboardPage() {
                     <div>
                       <p className="font-semibold text-white">{gameTitle}</p>
                       <p className="text-xs capitalize text-slate-400">
-                        {session.islandSlug} · {session.difficulty} · {session.durationSeconds}s ·{' '}
+                        {session.islandSlug} · {session.difficulty} · {session.durationSeconds}s
+                        {session.attempts ? ` · ${session.attempts} att` : ''}
+                        {session.avgResponseTimeMs
+                          ? ` · ${session.avgResponseTimeMs} ms`
+                          : ''}
+                        {' · '}
                         <span className="normal-case text-slate-300">
                           {formatSessionTimestamp(session.completedAt)}
                         </span>
                       </p>
+                      {session.cognitiveSkill ? (
+                        <p className="text-[11px] text-slate-400">
+                          Skill: {session.cognitiveSkill}
+                        </p>
+                      ) : null}
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="rounded-full border border-emerald-400/35 bg-emerald-400/10 px-3 py-0.5 text-xs font-semibold text-emerald-200">
@@ -564,6 +702,8 @@ export default function DashboardPage() {
           )}
         </section>
       </div>
+
+      <BaselineComparisonPanel />
 
       <ImpactPanel />
 

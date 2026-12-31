@@ -451,3 +451,50 @@ export function generateWeeklyReflectionMarkdown(input: {
     ``,
   ].join('\n');
 }
+
+export async function syncSessionRecordToCloud(record: SessionRecord): Promise<{
+  synced: boolean;
+  reason?: string;
+}> {
+  const { url, anonKey } = getSupabaseEnv();
+  const session = getSavedSupabaseSession();
+  if (!url || !anonKey || !session) {
+    return { synced: false, reason: 'Local persistence active (cloud sign-in optional).' };
+  }
+  const active = await ensureFreshSession(session);
+  const clampedAccuracy =
+    record.accuracy !== undefined
+      ? Math.max(0, Math.min(100, Number(record.accuracy)))
+      : null;
+
+  try {
+    const res = await fetch(`${url}/rest/v1/game_sessions`, {
+      method: 'POST',
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${active.accessToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        user_id: active.userId,
+        game_id: record.gameId,
+        realm: record.islandSlug,
+        cognitive_skill: record.cognitiveSkill ?? record.islandSlug,
+        difficulty: record.difficulty,
+        score: Math.max(0, Math.round(record.score)),
+        correct_answers: record.correctAnswers ?? null,
+        total_questions: record.totalQuestions ?? null,
+        accuracy: clampedAccuracy,
+        attempts: record.attempts ?? null,
+        avg_response_time_ms: record.avgResponseTimeMs ?? null,
+        duration_seconds: Math.max(0, Math.round(record.durationSeconds)),
+        completion_status: record.completionStatus ?? 'completed',
+        completed_at: record.completedAt,
+      }),
+    });
+    return { synced: res.ok };
+  } catch {
+    return { synced: false, reason: 'Network error syncing session.' };
+  }
+}
+

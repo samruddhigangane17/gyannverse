@@ -11,10 +11,12 @@ import { RouteFlowProvider, useRouteFlow } from './RouteFlowProvider';
 
 const NAV_LINKS = [
   { href: '/world', label: 'World Map' },
+  { href: '/assessment', label: 'Assessment' },
+  { href: '/emotion-ocean', label: 'Emotion Ocean' },
   { href: '/shanti', label: 'Shanti Sthal' },
-  { href: '/codex', label: 'Codex' },
-  { href: '/focus-guide', label: 'Focus Guide' },
   { href: '/dashboard', label: 'Dashboard' },
+  { href: '/science', label: 'Science' },
+  { href: '/codex', label: 'Codex' },
   { href: '/profile', label: 'Profile' },
 ] as const;
 

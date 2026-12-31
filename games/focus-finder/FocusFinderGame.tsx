@@ -5,6 +5,7 @@ import { Wind } from 'lucide-react';
 import type { Difficulty, GameProps } from '@/types';
 import { useAppStore } from '@/store/useAppStore';
 import { playTone } from '@/lib/audio/soundEffects';
+import { getNowMs } from '@/lib/utils/timing';
 
 interface GlyphDef {
   symbol: string;
@@ -84,6 +85,8 @@ export default function FocusFinderGame({
     'Locate every matching sky sigil at a steady pace.'
   );
   const elapsedRef = useRef(1);
+  const lastClickAtRef = useRef<number>(0);
+  const responseTimesRef = useRef<number[]>([]);
   const cellRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   function handleGridKeyDown(
@@ -125,6 +128,9 @@ export default function FocusFinderGame({
 
   function handleCellClick(cell: { id: number; glyph: GlyphDef; isTarget: boolean }) {
     if (foundIds.includes(cell.id)) return;
+    const now = getNowMs();
+    responseTimesRef.current.push(Math.max(120, now - (lastClickAtRef.current || now)));
+    lastClickAtRef.current = now;
 
     if (!cell.isTarget) {
       setMissCount((m) => m + 1);
@@ -146,10 +152,22 @@ export default function FocusFinderGame({
         const totalTargets = rounds * targetsPerRound;
         const totalAttempts = totalTargets + missCount;
         const accuracy = Math.round((totalTargets / Math.max(1, totalAttempts)) * 100);
+        const avgResponseTimeMs =
+          responseTimesRef.current.length > 0
+            ? Math.round(
+                responseTimesRef.current.reduce((a, b) => a + b, 0) /
+                  responseTimesRef.current.length
+              )
+            : undefined;
         onComplete({
-          score: totalTargets * 25 - missCount * 5,
+          score: Math.max(0, totalTargets * 25 - missCount * 5),
           accuracy,
           durationSeconds: Math.max(1, elapsedSeconds),
+          correctAnswers: totalTargets,
+          totalQuestions: totalAttempts,
+          attempts: totalAttempts,
+          avgResponseTimeMs,
+          completionStatus: 'completed',
         });
       }
     } else {
