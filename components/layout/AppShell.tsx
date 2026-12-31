@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Compass, Flame, Gem, Sparkles, UserRound, Volume2, VolumeX } from 'lucide-react';
 import { SeekerAuthModal } from '@/components/auth/SeekerAuthModal';
 import { useHydrated } from '@/components/games/useHydrated';
+import { OfflineProvider } from '@/components/pwa/OfflineManager';
 import { YuktiTourProvider, useYuktiTour } from '@/components/tour/YuktiGuidedTour';
 import { setMasterVolume } from '@/lib/audio/soundEffects';
 import { GUEST_USER_ID } from '@/lib/auth/seekerAccounts';
@@ -249,10 +250,12 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    <RouteFlowProvider>
-      <YuktiTourProvider>
-        <AppShellInner>{children}</AppShellInner>
-      </YuktiTourProvider>
-    </RouteFlowProvider>
+    <OfflineProvider>
+      <RouteFlowProvider>
+        <YuktiTourProvider>
+          <AppShellInner>{children}</AppShellInner>
+        </YuktiTourProvider>
+      </RouteFlowProvider>
+    </OfflineProvider>
   );
 }

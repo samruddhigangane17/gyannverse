@@ -11,6 +11,7 @@ import {
   Download,
   Flame,
   Gem,
+  HardDriveDownload,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -18,10 +19,13 @@ import {
   Upload,
   UserRound,
   Volume2,
+  Wifi,
+  WifiOff,
 } from 'lucide-react';
 import { SeekerAuthModal } from '@/components/auth/SeekerAuthModal';
 import { useHydrated } from '@/components/games/useHydrated';
 import { FlowLink } from '@/components/layout/FlowLink';
+import { useOfflineStatus } from '@/components/pwa/OfflineManager';
 import { playCrystalChime, setMasterVolume } from '@/lib/audio/soundEffects';
 import { ISLANDS } from '@/lib/data/islands';
 import {
@@ -75,6 +79,7 @@ const DIFFICULTIES: { value: Difficulty; label: string; hint: string }[] = [
 
 export default function ProfilePage() {
   const hydrated = useHydrated();
+  const { isOnline, swReady, pack, downloadFullOfflinePack } = useOfflineStatus();
   const settings = useAppStore((s) => s.settings);
   const crystals = useAppStore((s) => s.crystals);
   const streakDays = useAppStore((s) => s.streakDays);
@@ -748,6 +753,43 @@ export default function ProfilePage() {
                 </button>
               </div>
             )}
+
+            {/* Offline Mode & Pre-Download */}
+            <div className="mt-4 rounded-2xl border border-cyan-300/25 bg-[#07091A]/75 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-cyan-200">
+                  {isOnline ? (
+                    <Wifi className="h-3.5 w-3.5 text-emerald-300" aria-hidden="true" />
+                  ) : (
+                    <WifiOff className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
+                  )}
+                  Offline Access &amp; App Cache
+                </p>
+                <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 text-[11px] font-medium text-slate-200">
+                  {swReady ? 'Offline Shell Cached' : 'Preparing Offline Cache…'}
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-300">
+                Core realms, primary games, Dashboard, and your local save data work even
+                without internet. Pre-cache all bonus lantern games and meditation audio
+                before traveling or switching off Wi-Fi.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  disabled={!swReady || !isOnline || pack.downloading}
+                  onClick={downloadFullOfflinePack}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-cyan-300/45 bg-cyan-400/15 px-4 py-1.5 text-xs font-semibold text-cyan-100 transition hover:bg-cyan-400/25 disabled:opacity-50"
+                >
+                  <HardDriveDownload className="h-3.5 w-3.5" aria-hidden="true" />
+                  {pack.downloading
+                    ? `Caching Full Pack (${pack.done}/${pack.total || '…'})`
+                    : pack.ready
+                    ? 'Full Offline Pack Ready ✓'
+                    : 'Download Full Offline Pack'}
+                </button>
+              </div>
+            </div>
           </div>
         </section>
       </div>

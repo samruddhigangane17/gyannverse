@@ -126,6 +126,8 @@ test('Track 2 modules (/assessment, /emotion-ocean, /science, /tour, DecisionLab
     'components/jal/EmotionOceanHub.tsx',
     'app/science/page.tsx',
     'app/tour/page.tsx',
+    'app/offline/page.tsx',
+    'components/pwa/OfflineManager.tsx',
     'components/tour/YuktiGuidedTour.tsx',
     'components/games/PreGameQuickGuide.tsx',
     'games/core/DecisionLab.tsx',

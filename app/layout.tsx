@@ -24,6 +24,19 @@ export const metadata: Metadata = {
   title: 'Yukti | The Universe Within You',
   description:
     'Explore five Panchabhoomi islands, reflective mini-games, and Shanti Sthal mindfulness.',
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'YUKTI',
+  },
+  icons: {
+    icon: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
