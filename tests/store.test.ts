@@ -22,7 +22,7 @@ Object.defineProperty(globalThis, 'localStorage', {
 const { useAppStore, getLocalDateKey } = await import('../store/useAppStore');
 const { getAdaptiveRecommendation } = await import('../lib/adaptive/difficultyEngine');
 const { XP_REWARDS, getLevelInfo } = await import('../lib/gamification/xp');
-const { upsertLocalSeekerAccount, GUEST_USER_ID } = await import('../lib/auth/seekerAccounts');
+const { upsertLocalSeekerAccount, GUEST_USER_ID, DEMO_USER_ID } = await import('../lib/auth/seekerAccounts');
 
 beforeEach(() => {
   memoryStorage.clear();
@@ -252,4 +252,26 @@ test('per-user account switching isolates Dashboard XP, crystals, and sessions c
   useAppStore.getState().switchSeekerAccount(userA.account.id, userA.account.name);
   assert.equal(useAppStore.getState().crystals, 1);
   assert.equal(useAppStore.getState().sessions.length, 1);
+});
+
+test('enterDemoSandbox loads rich isolated demo progress without altering guest or named seeker accounts', () => {
+  const userA = upsertLocalSeekerAccount({ name: 'Samruddhi' });
+  useAppStore.getState().switchSeekerAccount(userA.account.id, userA.account.name);
+  assert.equal(useAppStore.getState().crystals, 0);
+
+  useAppStore.getState().enterDemoSandbox();
+  const demo = useAppStore.getState();
+  assert.equal(demo.activeUserId, DEMO_USER_ID);
+  assert.equal(demo.crystals, 3);
+  assert.equal(demo.assessments.length, 2);
+  assert.equal(demo.sessions.length, 5);
+  assert.ok(demo.xp >= 265);
+
+  // Switching back to Samruddhi or guest preserves clean separation
+  useAppStore.getState().switchSeekerAccount(userA.account.id, userA.account.name);
+  assert.equal(useAppStore.getState().crystals, 0);
+  assert.equal(useAppStore.getState().assessments.length, 0);
+
+  useAppStore.getState().switchSeekerAccount(GUEST_USER_ID, '');
+  assert.equal(useAppStore.getState().crystals, 0);
 });

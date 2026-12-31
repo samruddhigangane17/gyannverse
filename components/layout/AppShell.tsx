@@ -3,9 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Flame, Gem, Sparkles, UserRound, Volume2, VolumeX } from 'lucide-react';
+import { Compass, Flame, Gem, Sparkles, UserRound, Volume2, VolumeX } from 'lucide-react';
 import { SeekerAuthModal } from '@/components/auth/SeekerAuthModal';
 import { useHydrated } from '@/components/games/useHydrated';
+import { YuktiTourProvider, useYuktiTour } from '@/components/tour/YuktiGuidedTour';
 import { setMasterVolume } from '@/lib/audio/soundEffects';
 import { GUEST_USER_ID } from '@/lib/auth/seekerAccounts';
 import { useAppStore } from '@/store/useAppStore';
@@ -26,6 +27,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const hydrated = useHydrated();
   const { handleFlowLinkClick } = useRouteFlow();
+  const { openWelcome } = useYuktiTour();
   const crystals = useAppStore((s) => s.crystals);
   const streakDays = useAppStore((s) => s.streakDays);
   const activeUserId = useAppStore((s) => s.activeUserId);
@@ -110,6 +112,15 @@ function AppShellInner({ children }: { children: ReactNode }) {
                   </span>
                   <button
                     type="button"
+                    onClick={openWelcome}
+                    aria-label="Open interactive demo and guided tour"
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-cyan-300/35 bg-[#090B1A]/75 px-2 text-[11px] font-semibold text-cyan-100 backdrop-blur hover:bg-cyan-400/20"
+                  >
+                    <Compass className="h-3 w-3 text-cyan-300" aria-hidden="true" />
+                    <span>Tour</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setAuthModalOpen(true)}
                     aria-label="Sign in or switch traveler account"
                     className="inline-flex h-8 items-center gap-1 rounded-full border border-[#D8B978]/45 bg-[#090B1A]/75 px-2.5 text-[11px] font-semibold text-[#EFE4C8] backdrop-blur hover:bg-[#D8B978]/20"
@@ -136,9 +147,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
             <nav
               aria-label="Primary"
-              className="flex min-w-0 max-w-full items-center justify-center gap-1.5 sm:justify-end sm:gap-2.5"
+              className="flex min-w-0 max-w-full items-center justify-center gap-1.5 sm:justify-end sm:gap-2"
             >
-              <ul className="flex w-full max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-[#9386B8]/25 bg-[#090B1A]/70 px-1 py-1 backdrop-blur-md sm:w-auto sm:justify-start sm:gap-1 sm:px-1.5">
+              <ul className="flex w-full max-w-full items-center gap-0.5 overflow-x-auto rounded-full border border-[#9386B8]/25 bg-[#090B1A]/70 px-1 py-1 backdrop-blur-md sm:w-auto sm:justify-start sm:gap-0.5 sm:px-1.5">
                 {NAV_LINKS.map((item) => {
                   const active =
                     pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -148,7 +159,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                         href={item.href}
                         onClick={(e) => handleFlowLinkClick(e, item.href)}
                         aria-current={active ? 'page' : undefined}
-                        className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors sm:min-h-9 sm:px-3 sm:text-[13px] ${
+                        className={`inline-flex min-h-8 items-center whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-medium transition-colors sm:min-h-8 sm:px-2.5 sm:text-xs ${
                           active
                             ? 'border border-[#D8B978]/60 bg-[#D8B978]/15 text-[#EFE4C8]'
                             : 'text-slate-200 hover:bg-white/10 hover:text-white'
@@ -179,6 +190,15 @@ function AppShellInner({ children }: { children: ReactNode }) {
                     <Flame className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" />
                     {streakDays}d
                   </span>
+                  <button
+                    type="button"
+                    onClick={openWelcome}
+                    aria-label="Open interactive demo and guided tour"
+                    className="inline-flex h-8 items-center gap-1 rounded-full border border-cyan-300/35 bg-[#090B1A]/75 px-2 text-[11px] font-semibold text-cyan-100 backdrop-blur hover:bg-cyan-400/20"
+                  >
+                    <Compass className="h-3 w-3 text-cyan-300" aria-hidden="true" />
+                    <span>Tour</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => setAuthModalOpen(true)}
@@ -230,7 +250,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <RouteFlowProvider>
-      <AppShellInner>{children}</AppShellInner>
+      <YuktiTourProvider>
+        <AppShellInner>{children}</AppShellInner>
+      </YuktiTourProvider>
     </RouteFlowProvider>
   );
 }

@@ -14,7 +14,9 @@ import {
   Volume2,
   VolumeX,
   Waves,
+  HelpCircle,
 } from 'lucide-react';
+import { PreGameQuickGuide } from '@/components/games/PreGameQuickGuide';
 import { useHydrated } from '@/components/games/useHydrated';
 import {
   playCrystalChime,
@@ -329,6 +331,7 @@ export default function MonsoonFerryman() {
   >('loading');
   const [outcomes, setOutcomes] = useState<CrossingOutcome[]>([]);
   const [lastOutcome, setLastOutcome] = useState<CrossingOutcome | null>(null);
+  const [showGuide, setShowGuide] = useState(true);
   const [startedAt] = useState(() => Date.now());
   const savedRunRef = useRef(false);
 
@@ -538,11 +541,21 @@ export default function MonsoonFerryman() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {untimedMode && (
               <span className="rounded-full border border-emerald-300/30 bg-emerald-400/10 px-3 py-1 text-[11px] font-medium text-emerald-100">
                 Untimed Pace
               </span>
+            )}
+            {crossingPhase !== 'complete' && (
+              <button
+                type="button"
+                onClick={() => setShowGuide((v) => !v)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D8B978]/40 bg-[#D8B978]/10 px-3 py-1.5 text-xs font-medium text-[#EFE4C8] transition hover:bg-[#D8B978]/20"
+              >
+                <HelpCircle className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+                {showGuide ? 'Hide Guide' : '30s Guide'}
+              </button>
             )}
             <button
               type="button"
@@ -562,7 +575,16 @@ export default function MonsoonFerryman() {
           </div>
         </div>
 
-        {crossingPhase === 'complete' ? (
+        {showGuide && crossingPhase !== 'complete' ? (
+          <div className="mt-6">
+            <PreGameQuickGuide
+              gameId="monsoon-ferryman"
+              title="Monsoon Ferryman"
+              startLabel="Load My Ferry"
+              onStart={() => setShowGuide(false)}
+            />
+          </div>
+        ) : crossingPhase === 'complete' ? (
           <div className="mt-6 space-y-6">
             <div className="rounded-2xl border border-cyan-300/30 bg-gradient-to-br from-cyan-500/15 via-[#091830]/80 to-[#0C1226]/90 p-6 text-center">
               <Sparkles

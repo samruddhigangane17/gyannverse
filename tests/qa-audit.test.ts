@@ -120,11 +120,14 @@ test('Monsoon Ferryman is registered on Jal without banned clinical terms and ke
   }
 });
 
-test('Track 2 modules (/assessment, /emotion-ocean, /science, DecisionLab, RuleSwitch, CreativeStudio) stay non-clinical', () => {
+test('Track 2 modules (/assessment, /emotion-ocean, /science, /tour, DecisionLab, RuleSwitch, CreativeStudio) stay non-clinical', () => {
   const paths = [
     'components/assessment/BaselineAssessment.tsx',
     'components/jal/EmotionOceanHub.tsx',
     'app/science/page.tsx',
+    'app/tour/page.tsx',
+    'components/tour/YuktiGuidedTour.tsx',
+    'components/games/PreGameQuickGuide.tsx',
     'games/core/DecisionLab.tsx',
     'games/core/RuleSwitchChallenge.tsx',
     'games/core/CreativeThinkingStudio.tsx',

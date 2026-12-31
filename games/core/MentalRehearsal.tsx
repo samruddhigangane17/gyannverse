@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Compass, Eye, RotateCcw, Sparkles } from 'lucide-react';
+import { CheckCircle2, Compass, Eye, HelpCircle, RotateCcw, Sparkles } from 'lucide-react';
+import { PreGameQuickGuide } from '@/components/games/PreGameQuickGuide';
 import { playCrystalChime, playTone } from '@/lib/audio/soundEffects';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -40,6 +41,7 @@ export default function MentalRehearsal() {
   const [steadinessAfter, setSteadinessAfter] = useState(4);
   const [startedAt] = useState(() => Date.now());
   const [done, setDone] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
 
   function handleComplete() {
     recordPracticeCompletion(
@@ -62,15 +64,38 @@ export default function MentalRehearsal() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
       <section className="rounded-3xl border border-purple-400/30 bg-[#130D28]/90 p-6 shadow-2xl backdrop-blur-xl sm:p-8">
-        <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-purple-300">
-          <Eye className="h-4 w-4" aria-hidden="true" />
-          Akash Realm · Mental Rehearsal
-        </p>
-        <h1 className="mt-1 text-2xl font-semibold text-white sm:text-3xl">
-          Calm Visualization Studio
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-purple-300">
+              <Eye className="h-4 w-4" aria-hidden="true" />
+              Akash Realm · Mental Rehearsal
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold text-white sm:text-3xl">
+              Calm Visualization Studio
+            </h1>
+          </div>
+          {!done ? (
+            <button
+              type="button"
+              onClick={() => setShowGuide((v) => !v)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D8B978]/40 bg-[#D8B978]/10 px-3 py-1 text-xs font-medium text-[#EFE4C8] hover:bg-[#D8B978]/20"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+              {showGuide ? 'Hide Guide' : '30s Guide'}
+            </button>
+          ) : null}
+        </div>
 
-        {done ? (
+        {showGuide && !done ? (
+          <div className="mt-6">
+            <PreGameQuickGuide
+              gameId="mental-rehearsal"
+              title="Mental Rehearsal"
+              startLabel="Begin Visualization"
+              onStart={() => setShowGuide(false)}
+            />
+          </div>
+        ) : done ? (
           <div className="mt-6 space-y-5">
             <div className="rounded-2xl border border-emerald-400/30 bg-emerald-950/20 p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-emerald-200">

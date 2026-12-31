@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Lightbulb, Plus, RotateCcw, Sparkles } from 'lucide-react';
+import { HelpCircle, Lightbulb, Plus, RotateCcw, Sparkles } from 'lucide-react';
+import { PreGameQuickGuide } from '@/components/games/PreGameQuickGuide';
 import { playCrystalChime, playTone } from '@/lib/audio/soundEffects';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -53,6 +54,7 @@ export default function CreativeThinkingStudio() {
   const [ideas, setIdeas] = useState<{ promptId: string; text: string; angle: AngleTag }[]>([]);
   const [startedAt] = useState(() => Date.now());
   const [finished, setFinished] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
 
   const activePrompt = PROMPTS[promptIdx];
   const promptIdeas = ideas.filter((i) => i.promptId === activePrompt.id);
@@ -107,13 +109,32 @@ export default function CreativeThinkingStudio() {
             </h1>
           </div>
           {!finished ? (
-            <span className="rounded-full border border-purple-300/35 bg-purple-400/15 px-3 py-1 text-xs font-semibold text-purple-100">
-              Prompt {promptIdx + 1} / {PROMPTS.length}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowGuide((v) => !v)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D8B978]/40 bg-[#D8B978]/10 px-3 py-1 text-xs font-medium text-[#EFE4C8] hover:bg-[#D8B978]/20"
+              >
+                <HelpCircle className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+                {showGuide ? 'Hide Guide' : '30s Guide'}
+              </button>
+              <span className="rounded-full border border-purple-300/35 bg-purple-400/15 px-3 py-1 text-xs font-semibold text-purple-100">
+                Prompt {promptIdx + 1} / {PROMPTS.length}
+              </span>
+            </div>
           ) : null}
         </div>
 
-        {finished ? (
+        {showGuide && !finished ? (
+          <div className="mt-6">
+            <PreGameQuickGuide
+              gameId="creative-thinking-studio"
+              title="Creative Thinking Studio"
+              startLabel="Enter Studio"
+              onStart={() => setShowGuide(false)}
+            />
+          </div>
+        ) : finished ? (
           <div className="mt-6 space-y-5">
             <div className="rounded-2xl border border-purple-300/35 bg-purple-500/15 p-5">
               <h2 className="text-xl font-semibold text-white">

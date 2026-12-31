@@ -18,10 +18,12 @@ import type {
   UserSettings,
 } from '@/types';
 import {
+  DEMO_USER_ID,
   getActiveUserId,
   getUserStorageKey,
   GUEST_USER_ID,
   setActiveUserId,
+  upsertLocalSeekerAccount,
 } from '@/lib/auth/seekerAccounts';
 import { GAMES } from '@/lib/data/islands';
 import { getDailyElementQuest } from '@/lib/data/dailyQuest';
@@ -161,6 +163,7 @@ export interface AppState {
   settings: UserSettings;
 
   switchSeekerAccount: (userId: string, seekerName?: string) => void;
+  enterDemoSandbox: () => void;
 
   recordGameCompletion: (
     gameId: GameId,
@@ -765,6 +768,226 @@ export const useAppStore = create<AppState>()(
         } else {
           set(blankState);
         }
+      },
+
+      enterDemoSandbox: () => {
+        const now = Date.now();
+        const isoDaysAgo = (days: number) =>
+          new Date(now - days * 86_400_000).toISOString();
+        const todayKey = getLocalDateKey();
+
+        upsertLocalSeekerAccount({
+          name: 'Demo Explorer',
+          idOverride: DEMO_USER_ID,
+        });
+        setActiveUserId(DEMO_USER_ID);
+
+        const sampleAssessments: BaselineAssessmentResult[] = [
+          {
+            id: 'demo-baseline-1',
+            userId: DEMO_USER_ID,
+            completedAt: isoDaysAgo(4),
+            memoryScore: 75,
+            memoryAccuracy: 75,
+            memoryMaxSpan: 4,
+            focusScore: 83,
+            focusAccuracy: 83,
+            focusHits: 6,
+            focusMisses: 1,
+            focusAvgResponseMs: 1180,
+            logicScore: 67,
+            logicAccuracy: 67,
+            logicDurationSec: 28,
+            emotionSelected: 'Curious',
+            emotionalAwarenessRating: 3,
+            calmnessRating: 3,
+            focusSelfRating: 3,
+            recommendedRealm: 'agni',
+            summaryNote:
+              'Baseline snapshot recorded cleanly. Agni Logic & Vayu Focus are ready to explore.',
+          },
+          {
+            id: 'demo-followup-2',
+            userId: DEMO_USER_ID,
+            completedAt: isoDaysAgo(0),
+            memoryScore: 88,
+            memoryAccuracy: 88,
+            memoryMaxSpan: 5,
+            focusScore: 92,
+            focusAccuracy: 92,
+            focusHits: 6,
+            focusMisses: 0,
+            focusAvgResponseMs: 840,
+            logicScore: 100,
+            logicAccuracy: 100,
+            logicDurationSec: 21,
+            emotionSelected: 'Calm',
+            emotionalAwarenessRating: 5,
+            calmnessRating: 4,
+            focusSelfRating: 5,
+            recommendedRealm: 'akash',
+            summaryNote:
+              'Follow-up practice shows steady familiarity across Memory, Focus, and Logic.',
+          },
+        ];
+
+        const sampleSessions: SessionRecord[] = [
+          {
+            id: 'demo-s1',
+            userId: DEMO_USER_ID,
+            gameId: 'memory-garden',
+            islandSlug: 'prithvi',
+            cognitiveSkill: 'Working & visual memory',
+            title: 'Memory Garden',
+            difficulty: 'medium',
+            score: 88,
+            correctAnswers: 8,
+            totalQuestions: 9,
+            accuracy: 89,
+            attempts: 9,
+            avgResponseTimeMs: 920,
+            durationSeconds: 74,
+            completionStatus: 'completed',
+            completedAt: isoDaysAgo(0),
+          },
+          {
+            id: 'demo-s2',
+            userId: DEMO_USER_ID,
+            gameId: 'rule-switch',
+            islandSlug: 'agni',
+            cognitiveSkill: 'Logic, decisions & flexibility',
+            title: 'Rule Switch Challenge',
+            difficulty: 'medium',
+            score: 92,
+            correctAnswers: 11,
+            totalQuestions: 12,
+            accuracy: 92,
+            attempts: 12,
+            avgResponseTimeMs: 790,
+            durationSeconds: 52,
+            completionStatus: 'completed',
+            completedAt: isoDaysAgo(1),
+          },
+          {
+            id: 'demo-s3',
+            userId: DEMO_USER_ID,
+            gameId: 'emotion-match',
+            islandSlug: 'jal',
+            cognitiveSkill: 'Emotional awareness & empathy',
+            title: 'Emotion Match',
+            difficulty: 'easy',
+            score: 90,
+            correctAnswers: 4,
+            totalQuestions: 4,
+            accuracy: 100,
+            attempts: 4,
+            avgResponseTimeMs: 1450,
+            durationSeconds: 65,
+            completionStatus: 'completed',
+            completedAt: isoDaysAgo(2),
+          },
+          {
+            id: 'demo-s4',
+            userId: DEMO_USER_ID,
+            gameId: 'logic-forge',
+            islandSlug: 'agni',
+            cognitiveSkill: 'Structured reasoning',
+            title: 'Logic Forge',
+            difficulty: 'easy',
+            score: 80,
+            correctAnswers: 4,
+            totalQuestions: 5,
+            accuracy: 80,
+            attempts: 5,
+            avgResponseTimeMs: 1320,
+            durationSeconds: 58,
+            completionStatus: 'completed',
+            completedAt: isoDaysAgo(2),
+          },
+          {
+            id: 'demo-s5',
+            userId: DEMO_USER_ID,
+            gameId: 'monsoon-ferryman',
+            islandSlug: 'jal',
+            cognitiveSkill: 'Emotional awareness & balance',
+            title: 'Monsoon Ferryman',
+            difficulty: 'easy',
+            score: 100,
+            correctAnswers: 4,
+            totalQuestions: 4,
+            accuracy: 100,
+            attempts: 4,
+            durationSeconds: 68,
+            completionStatus: 'completed',
+            completedAt: isoDaysAgo(3),
+          },
+        ];
+
+        const sampleMindfulness: MindfulnessSessionRecord[] = [
+          {
+            id: 'demo-m1',
+            userId: DEMO_USER_ID,
+            activityId: 'breathe-lotus',
+            activityTitle: 'Breathe with Lotus',
+            durationSeconds: 65,
+            beforeCalmness: 2,
+            afterCalmness: 4,
+            completedAt: isoDaysAgo(0),
+          },
+        ];
+
+        const sampleReflections: EmotionalReflectionRecord[] = [
+          {
+            id: 'demo-e1',
+            userId: DEMO_USER_ID,
+            currentEmotion: 'Calm',
+            intensity: 3,
+            chosenResponse: 'Pause, take one slow exhale, and tackle one sub-task',
+            afterEmotion: 'Lighter & Clearer',
+            completedAt: isoDaysAgo(1),
+          },
+        ];
+
+        const unlockedIds: AchievementId[] = [
+          'first-game',
+          'shanti-pause',
+          'mindfulness-seeker',
+          'streak-3',
+          'steady-practitioner',
+          'logic-explorer',
+          'emotional-awareness',
+        ];
+
+        set({
+          activeUserId: DEMO_USER_ID,
+          crystals: 3,
+          xp: 265,
+          streakDays: 4,
+          longestStreak: 4,
+          lastActiveDate: todayKey,
+          exploredIslands: ['prithvi', 'jal', 'agni', 'akash'],
+          crystalsAwardedByGame: {
+            'memory-garden': true,
+            'emotion-match': true,
+            'logic-forge': true,
+          },
+          realmMilestonesAwarded: { agni: true },
+          dailyChallengeDates: [todayKey],
+          sessions: sampleSessions,
+          assessments: sampleAssessments,
+          mindfulnessSessions: sampleMindfulness,
+          emotionalCheckins: sampleReflections,
+          mindfulnessCount: 1,
+          mindfulnessSeconds: 65,
+          achievements: INITIAL_ACHIEVEMENTS.map((a) =>
+            unlockedIds.includes(a.id) ? { ...a, unlockedAt: isoDaysAgo(1) } : a
+          ),
+          settings: {
+            ...DEFAULT_SETTINGS,
+            seekerName: 'Demo Explorer',
+            guardianElement: 'prithvi',
+          },
+        });
       },
 
       resetDemoData: () => {

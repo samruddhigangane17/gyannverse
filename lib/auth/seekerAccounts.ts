@@ -10,6 +10,7 @@ const ACCOUNTS_KEY = 'yukti-accounts-v1';
 const ACTIVE_USER_KEY = 'yukti-active-user-v1';
 
 export const GUEST_USER_ID = 'guest';
+export const DEMO_USER_ID = 'demo-explorer';
 
 function sanitizeId(raw: string): string {
   const slug = raw

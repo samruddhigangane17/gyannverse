@@ -14,6 +14,7 @@ import {
 import { FlowLink } from '@/components/layout/FlowLink';
 import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
 import RewardPopup from '@/components/rewards/RewardPopup';
+import { PreGameQuickGuide } from './PreGameQuickGuide';
 import { RealmGameBackdrop } from './RealmGameBackdrop';
 import CosmicShapesGame from '@/games/cosmic-shapes/CosmicShapesGame';
 import { EmotionMatchGame } from '@/games/emotion-match';
@@ -200,7 +201,7 @@ export function GameShell({ game }: { game: GameMeta }) {
             animate={{ opacity: 1, y: 0 }}
             exit={reducedMotion ? undefined : { opacity: 0, y: -8 }}
             transition={{ duration: 0.28 }}
-            className="max-w-xl"
+            className="max-w-3xl"
           >
             <section className="yukti-hud-frame yukti-glass space-y-5 rounded-3xl p-6 sm:p-7">
               <span className="yukti-hud-corner yukti-hud-corner-tl" aria-hidden="true" />
@@ -295,6 +296,8 @@ export function GameShell({ game }: { game: GameMeta }) {
                 </div>
                 <p className="mt-1 text-slate-300">{adaptive.reason}</p>
               </div>
+
+              <PreGameQuickGuide gameId={game.id} title={game.title} compact />
 
               <div className="space-y-2.5">
                 <p className="text-xs font-semibold uppercase tracking-widest text-slate-300">

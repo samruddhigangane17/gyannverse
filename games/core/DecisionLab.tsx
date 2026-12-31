@@ -6,10 +6,12 @@ import {
   ArrowRight,
   Compass,
   Flame,
+  HelpCircle,
   RotateCcw,
   Scale,
   Sparkles,
 } from 'lucide-react';
+import { PreGameQuickGuide } from '@/components/games/PreGameQuickGuide';
 import { playCrystalChime, playTone } from '@/lib/audio/soundEffects';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -125,6 +127,7 @@ export default function DecisionLab() {
   >([]);
   const [startedAt] = useState(() => Date.now());
   const [done, setDone] = useState(false);
+  const [showGuide, setShowGuide] = useState(true);
 
   const scenario = SCENARIOS[step];
   const chosenOpt = scenario?.options.find((o) => o.id === selectedId) ?? null;
@@ -193,13 +196,32 @@ export default function DecisionLab() {
             </h1>
           </div>
           {!done ? (
-            <span className="rounded-full border border-orange-300/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-200">
-              Case {step + 1} / {SCENARIOS.length}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowGuide((v) => !v)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D8B978]/40 bg-[#D8B978]/10 px-3 py-1 text-xs font-medium text-[#EFE4C8] hover:bg-[#D8B978]/20"
+              >
+                <HelpCircle className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+                {showGuide ? 'Hide Guide' : '30s Guide'}
+              </button>
+              <span className="rounded-full border border-orange-300/30 bg-orange-400/10 px-3 py-1 text-xs font-semibold text-orange-200">
+                Case {step + 1} / {SCENARIOS.length}
+              </span>
+            </div>
           ) : null}
         </div>
 
-        {done ? (
+        {showGuide && !done ? (
+          <div className="mt-6">
+            <PreGameQuickGuide
+              gameId="decision-lab"
+              title="Decision Lab"
+              startLabel="Open Case 1"
+              onStart={() => setShowGuide(false)}
+            />
+          </div>
+        ) : done ? (
           <div className="mt-6 space-y-5">
             <div className="rounded-2xl border border-orange-300/35 bg-orange-500/10 p-5">
               <p className="flex items-center gap-2 text-sm font-semibold text-[#EFE4C8]">

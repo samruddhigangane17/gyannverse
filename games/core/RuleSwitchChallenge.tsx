@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { Flame, RotateCcw, Shuffle, Sparkles } from 'lucide-react';
+import { PreGameQuickGuide } from '@/components/games/PreGameQuickGuide';
 import { playCrystalChime, playTone } from '@/lib/audio/soundEffects';
 import { getNowMs } from '@/lib/utils/timing';
 import { useAppStore } from '@/store/useAppStore';
@@ -194,6 +195,11 @@ export default function RuleSwitchChallenge() {
 
         {phase === 'ready' && (
           <div className="mt-6 space-y-5">
+            <PreGameQuickGuide
+              gameId="rule-switch"
+              title="Rule Switch Challenge"
+              compact
+            />
             <p className="text-sm leading-relaxed text-slate-200">
               Cognitive flexibility measures how smoothly you let go of an old habit
               when rules shift:

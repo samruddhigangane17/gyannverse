@@ -2,11 +2,13 @@
 
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Compass, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { useHydrated } from '@/components/games/useHydrated';
 import { useRouteFlow } from '@/components/layout/RouteFlowProvider';
+import { useYuktiTour } from '@/components/tour/YuktiGuidedTour';
 import { syncCosmicPad } from '@/lib/audio/soundEffects';
 import { getIslandBySlug } from '@/lib/data/islands';
 import { useAppStore } from '@/store/useAppStore';
@@ -23,6 +25,7 @@ const LandingUniverseScene = dynamic(
 
 export function CinematicLanding() {
   const { navigateWithFlow } = useRouteFlow();
+  const { openWelcome } = useYuktiTour();
   const hydrated = useHydrated();
   const storedReducedMotion = useAppStore((s) => s.settings.reducedMotion);
   const soundEnabled = useAppStore((s) => s.settings.soundEnabled);
@@ -205,24 +208,40 @@ export function CinematicLanding() {
           />
         </motion.button>
 
-        {isReturning ? (
-          <div className="mt-2.5 flex flex-wrap items-center justify-center gap-3 text-[11px] font-medium text-slate-300/85">
-            <button
-              type="button"
-              onClick={() => navigateEntrance('/world', 'Entering Panchabhoomi')}
-              className="rounded-full border border-white/15 bg-[#07091A]/55 px-3 py-1 transition hover:border-[#D8B978]/45 hover:text-[#EFE4C8]"
-            >
-              World Map
-            </button>
-            <button
-              type="button"
-              onClick={() => navigateEntrance('/story', 'Replaying Yukti Story')}
-              className="rounded-full border border-white/15 bg-[#07091A]/55 px-3 py-1 transition hover:border-[#D8B978]/45 hover:text-[#EFE4C8]"
-            >
-              Watch Story Intro
-            </button>
-          </div>
-        ) : null}
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5 text-[11px] font-medium text-slate-300/90">
+          {isReturning ? (
+            <>
+              <button
+                type="button"
+                onClick={() => navigateEntrance('/world', 'Entering Panchabhoomi')}
+                className="rounded-full border border-white/15 bg-[#07091A]/55 px-3 py-1 transition hover:border-[#D8B978]/45 hover:text-[#EFE4C8]"
+              >
+                World Map
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateEntrance('/story', 'Replaying Yukti Story')}
+                className="rounded-full border border-white/15 bg-[#07091A]/55 px-3 py-1 transition hover:border-[#D8B978]/45 hover:text-[#EFE4C8]"
+              >
+                Watch Story Intro
+              </button>
+            </>
+          ) : null}
+          <button
+            type="button"
+            onClick={openWelcome}
+            className="inline-flex items-center gap-1.5 rounded-full border border-cyan-300/35 bg-[#07091A]/65 px-3.5 py-1 text-cyan-100 backdrop-blur-md transition hover:border-cyan-300/70 hover:bg-cyan-400/15"
+          >
+            <Compass className="h-3 w-3 text-cyan-300" aria-hidden="true" />
+            Demo &amp; 8-Step Tour
+          </button>
+          <Link
+            href="/tour"
+            className="rounded-full border border-white/15 bg-[#07091A]/55 px-3 py-1 transition hover:border-[#D8B978]/45 hover:text-[#EFE4C8]"
+          >
+            Visual Guide
+          </Link>
+        </div>
       </motion.div>
 
       {/* Quiet WCAG Cosmic Audio & Motion Controls */}

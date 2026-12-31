@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import { HelpCircle, Volume2, VolumeX } from 'lucide-react';
+import { PreGameQuickGuide } from '@/components/games/PreGameQuickGuide';
 import { useHydrated } from '@/components/games/useHydrated';
 import { playCrystalChime, playTone } from '@/lib/audio/soundEffects';
 import { getIslandBySlug } from '@/lib/data/islands';
+import { getNowMs } from '@/lib/utils/timing';
 import { useAppStore } from '@/store/useAppStore';
 import type { ExtraGameId, GameId, IslandSlug } from '@/types';
 import s from './stage.module.css';
@@ -97,9 +99,10 @@ export default function Stage({
   const [score, setScore] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const [streak, setStreak] = useState({ good: 0, bad: 0 });
+  const [guideOpen, setGuideOpen] = useState(true);
   const started = useRef(0);
   useEffect(() => {
-    started.current = Date.now();
+    started.current = getNowMs();
   }, []);
 
   const theme = THEMES[gameId] ?? THEMES['memory-garden']!;
@@ -143,7 +146,7 @@ export default function Stage({
         {
           score,
           accuracy: Math.round((score / ROUNDS) * 100),
-          durationSeconds: Math.max(1, Math.round((Date.now() - started.current) / 1000)),
+          durationSeconds: Math.max(1, Math.round((getNowMs() - started.current) / 1000)),
         },
         (['easy', 'medium', 'hard'] as const)[level - 1]
       );
@@ -182,25 +185,51 @@ export default function Stage({
             </span>
           ) : null}
         </div>
-        {hydrated ? (
-          <button
-            type="button"
-            onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
-            aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
-            aria-pressed={soundEnabled}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-[#090B1A]/75 px-3 py-1 text-xs font-medium text-slate-200 hover:border-[#D8B978]/50"
-          >
-            {soundEnabled ? (
-              <Volume2 className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
-            ) : (
-              <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            {soundEnabled ? 'Sound On' : 'Muted'}
-          </button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {round < ROUNDS ? (
+            <button
+              type="button"
+              onClick={() => setGuideOpen((v) => !v)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#D8B978]/40 bg-[#090B1A]/75 px-3 py-1 text-xs font-medium text-[#EFE4C8] hover:bg-[#D8B978]/20"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+              {guideOpen ? 'Hide Guide' : '30s Guide'}
+            </button>
+          ) : null}
+          {hydrated ? (
+            <button
+              type="button"
+              onClick={() => updateSettings({ soundEnabled: !soundEnabled })}
+              aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
+              aria-pressed={soundEnabled}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/20 bg-[#090B1A]/75 px-3 py-1 text-xs font-medium text-slate-200 hover:border-[#D8B978]/50"
+            >
+              {soundEnabled ? (
+                <Volume2 className="h-3.5 w-3.5 text-[#D8B978]" aria-hidden="true" />
+              ) : (
+                <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {soundEnabled ? 'Sound On' : 'Muted'}
+            </button>
+          ) : null}
+        </div>
       </div>
 
-      {round < ROUNDS ? (
+      {guideOpen && round < ROUNDS ? (
+        <div className="relative z-10 my-3">
+          <PreGameQuickGuide
+            gameId={extraMeta.id}
+            title={title}
+            startLabel={round === 0 ? 'Start Exercise' : 'Resume Exercise'}
+            onStart={() => {
+              if (round === 0) started.current = getNowMs();
+              setGuideOpen(false);
+            }}
+          />
+        </div>
+      ) : null}
+
+      {!guideOpen && round < ROUNDS ? (
         <>
           <p>
             {hint} Round {round + 1} of {ROUNDS}, level {level}.
@@ -219,7 +248,7 @@ export default function Stage({
             </button>
           )}
         </>
-      ) : (
+      ) : guideOpen && round < ROUNDS ? null : (
         <div className={s.done}>
           <span aria-hidden>🪷</span>
           <p>
@@ -233,7 +262,7 @@ export default function Stage({
               setSeed((n) => n + ROUNDS);
               setRound(0);
               setScore(0);
-              started.current = Date.now();
+              started.current = getNowMs();
             }}
           >
             Play again
